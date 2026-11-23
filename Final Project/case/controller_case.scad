@@ -8,6 +8,7 @@
 //   tub       the bottom half: walls, Pi standoffs, lid screw bosses. Print floor down.
 //   lid       the top: holes for the stick, buttons and screen, posts the boards screw onto.
 //             Printed upside down (top face on the bed), already turned over in this export.
+//   case      the lid and the tub together, laid out 15 mm apart, to print in one go.
 //   coupon    two small pieces of the lid, the joystick corner and one button, to check the fit
 //             (about 30 minutes) before printing the whole lid.
 //   assembly  everything in place with stand-ins for the boards, for looking at.
@@ -179,7 +180,8 @@ module electronics() {
 // ---------------------------------------------------------------- what to show
 
 if (part == "tub") tub();
-if (part == "lid") translate([0, D, TOP]) rotate([180, 0, 0]) lid();
+if (part == "lid" || part == "case") translate([0, D, TOP]) rotate([180, 0, 0]) lid();
+if (part == "case") translate([0, D + 15, 0]) tub();
 module lid_piece(x, y, w, d) { intersection() { lid(); translate([x, y, 0]) cube([w, d, TOP + 1]); } }
 if (part == "coupon") translate([0, D, TOP]) rotate([180, 0, 0]) {
     lid_piece(JX - 4, JY - 2, 25.4 + 8, 50.8 + 4);                        // joystick corner

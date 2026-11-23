@@ -1,6 +1,6 @@
 """Slice the case for the school's Bambu Lab X1 Carbon: stl/*.stl -> print/*.gcode.3mf
 
-    python3 slice.py            the coupon, the lid and the tub, each on its own plate
+    python3 slice.py            the coupon, the lid, the tub, and the whole case on one plate
     python3 slice.py coupon     just one
     python3 slice.py case       the lid and the tub together on one plate, to print in one go
 
@@ -45,9 +45,6 @@ def set_model_id(path):
             z.writestr(info, data)
 
 
-GROUPS = {'case': ['lid', 'tub']}       # several parts sliced onto one plate
-
-
 def slice_part(part, settings):
     out = HERE / 'print' / f'{part}.gcode.3mf'
     out.parent.mkdir(exist_ok=True)
@@ -57,8 +54,7 @@ def slice_part(part, settings):
         '--load-settings', f"{settings / 'machine.json'};{settings / 'process.json'}",
         '--load-filaments', str(settings / 'filament.json'),
         '--slice', '0', '--outputdir', str(out.parent), '--export-3mf', out.name,
-        *[str(HERE / 'stl' / f'{name}.stl') for name in GROUPS.get(part, [part])]],
-        capture_output=True, text=True, cwd=out.parent)
+        str(HERE / 'stl' / f'{part}.stl')], capture_output=True, text=True, cwd=out.parent)
     if result.returncode or not out.exists():
         sys.exit(f'{part}: Bambu Studio failed (exit {result.returncode})\n{result.stdout[-1500:]}{result.stderr[-1500:]}')
     for leftover in ('plate_1.gcode', 'result.json'):           # Bambu Studio's working files
@@ -72,7 +68,7 @@ def slice_part(part, settings):
 
 
 if __name__ == '__main__':
-    parts = sys.argv[1:] or ['coupon', 'lid', 'tub']
+    parts = sys.argv[1:] or ['coupon', 'lid', 'tub', 'case']
     printer, process, filament = preset('machine', PRINTER), preset('process', PROCESS), preset('filament', FILAMENT)
     process.update(CHANGES)
     with tempfile.TemporaryDirectory() as tmp:
