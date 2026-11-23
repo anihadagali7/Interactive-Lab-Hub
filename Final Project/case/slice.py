@@ -57,8 +57,9 @@ def slice_part(part, settings):
         str(HERE / 'stl' / f'{part}.stl')], capture_output=True, text=True, cwd=out.parent)
     if result.returncode or not out.exists():
         sys.exit(f'{part}: Bambu Studio failed (exit {result.returncode})\n{result.stdout[-1500:]}{result.stderr[-1500:]}')
-    for leftover in ('plate_1.gcode', 'result.json'):           # Bambu Studio's working files
-        (out.parent / leftover).unlink(missing_ok=True)
+    for folder in (out.parent, HERE, pathlib.Path.cwd()):          # Bambu Studio's working files
+        for leftover in ('plate_1.gcode', 'result.json'):
+            (folder / leftover).unlink(missing_ok=True)
     set_model_id(out)
     with zipfile.ZipFile(out) as z:
         head = z.read('Metadata/plate_1.gcode')[:4000].decode(errors='replace')
