@@ -53,7 +53,7 @@ def slice_part(part, settings):
         '--load-settings', f"{settings / 'machine.json'};{settings / 'process.json'}",
         '--load-filaments', str(settings / 'filament.json'),
         '--slice', '0', '--outputdir', str(out.parent), '--export-3mf', out.name,
-        str(HERE / 'stl' / f'{part}.stl')], capture_output=True, text=True)
+        str(HERE / 'stl' / f'{part}.stl')], capture_output=True, text=True, cwd=out.parent)
     if result.returncode or not out.exists():
         sys.exit(f'{part}: Bambu Studio failed (exit {result.returncode})\n{result.stdout[-1500:]}{result.stderr[-1500:]}')
     for leftover in ('plate_1.gcode', 'result.json'):           # Bambu Studio's working files
