@@ -9,14 +9,25 @@ STL files in `stl/` are exported from it and ready to slice.
 
 ## Print
 
-| File | What | Orientation | Time (roughly) |
-|---|---|---|---|
-| `stl/coupon.stl` | Two small pieces of the lid, to check the fit first | as exported | 30 min |
-| `stl/lid.stl` | Top: stick, button and screen openings, posts for the boards | as exported (top face down) | 2–3 h |
-| `stl/tub.stl` | Bottom: walls, Pi posts, screw bosses | as exported (floor down) | 3–4 h |
+Ready-to-print files for the school's **Bambu Lab X1 Carbon** (0.4 mm nozzle, Bambu PLA Basic,
+Textured PEI plate) are in `print/`:
 
-PLA, 0.2 mm layers, 3 walls, 20% infill, **no supports**. Needs a bed at least 210 mm long
-(Prusa MK4, Bambu, Ultimaker S3 and Ender 3 all fit; a Prusa Mini does not).
+| File | What | Time | PLA |
+|---|---|---|---|
+| `print/coupon.gcode.3mf` | Two small pieces of the lid, to check the fit first | 15 min | 7 g |
+| `print/lid.gcode.3mf` | Top: stick, button and screen openings, posts for the boards (prints top face down) | 47 min | 29 g |
+| `print/tub.gcode.3mf` | Bottom: walls, Pi posts, screw bosses (prints floor down) | 1 h 23 min | 67 g |
+
+Open one in Bambu Studio and press Print, send it from Bambu Handy, or copy it to the printer's
+SD card. 0.20 mm layers, 3 walls, 20% infill, no supports. If the printer has the smooth Cool
+Plate in instead of the textured one, re-slice in Bambu Studio with that plate selected (the bed
+temperature differs).
+
+After changing the model: export the STLs (see the top of `controller_case.scad`), then
+`python3 slice.py` re-slices all three (needs Bambu Studio installed).
+
+For another printer, slice the STLs in `stl/` with the same settings. The case needs a bed at
+least 210 mm long (a Prusa Mini or Bambu A1 mini is too small).
 
 **Print the coupon first.** Screw the joystick and one button onto its posts and check:
 the joystick's round housing should be level with the top surface, and the button cap should
