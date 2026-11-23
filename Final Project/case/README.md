@@ -14,6 +14,7 @@ Textured PEI plate) are in `print/`:
 
 | File | What | Time | PLA |
 |---|---|---|---|
+| **`print/case.gcode.3mf`** | **The lid and the tub together on one plate: the whole case in one print** | 2 h 9 min | 96 g |
 | `print/coupon.gcode.3mf` | Two small pieces of the lid, to check the fit first | 15 min | 7 g |
 | `print/lid.gcode.3mf` | Top: stick, button and screen openings, posts for the boards (prints top face down) | 47 min | 29 g |
 | `print/tub.gcode.3mf` | Bottom: walls, Pi posts, screw bosses (prints floor down) | 1 h 23 min | 67 g |
@@ -24,7 +25,8 @@ Plate in instead of the textured one, re-slice in Bambu Studio with that plate s
 temperature differs).
 
 After changing the model: export the STLs (see the top of `controller_case.scad`), then
-`python3 slice.py` re-slices all three (needs Bambu Studio installed).
+`python3 slice.py` re-slices the parts and `python3 slice.py case` the combined plate (needs
+Bambu Studio installed).
 
 For another printer, slice the STLs in `stl/` with the same settings. The case needs a bed at
 least 210 mm long (a Prusa Mini or Bambu A1 mini is too small).
