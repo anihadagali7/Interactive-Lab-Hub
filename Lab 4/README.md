@@ -137,7 +137,7 @@ For Part 2, build the Feast Automata interaction you developed in Part D by conn
 - Code for your sensing + actuation prototype
   - All code is in the /fine_dining folder
 - Photos and/or video of the working prototype in action
-  - https://drive.google.com/file/d/1w5CJkUc3LJbKacPssRfXj9YGkljTIEM5/view?usp=drive_link
+  - https://drive.google.com/file/d/1w5CJkUc3LJbKacPssRfXj9YGkljTIEM5/view?usp=sharing
 - A simple interaction diagram or sketch showing how sensing and actuation are connected
   ![How sensing is connected](sensing_diagram.svg)
   (The diagram was made with AI, but I inputted the system design and idea of how everything is covered)
