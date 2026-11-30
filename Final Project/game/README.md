@@ -159,8 +159,8 @@ screen, and if the Pi drops out the taxi lets go of the controls and the game ke
 | Accelerometer (LSM6DS3 family) | 0x6A | Tilt steering: roll the controller like a wheel to steer, tip it forward to drive and back to brake. |
 
 **Tilt steering.** Press red on the start screen or while FOR HIRE; the controller's screen shows
-`steer: tilt` or `steer: stick`. The way the controller is held at that moment counts as level, and
-the joystick still takes over whenever it is pushed. If tilting goes the wrong way, run
+`steer: tilt` or `steer: stick`. Held flat, the taxi goes straight and stops (the accelerometer has
+to sit level in the case), and the joystick still takes over whenever it is pushed. If tilting goes the wrong way, run
 `bridge.py --test` (roll should rise tipping the right side down, pitch tipping the far edge down) and
 change `TILT_RIGHT` / `TILT_FORWARD` in `bridge.py`; `STEER_DEGREES` and `DRIVE_DEGREES` set how far
 to tilt for full lock and full throttle.

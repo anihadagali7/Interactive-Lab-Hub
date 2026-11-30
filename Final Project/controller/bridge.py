@@ -5,7 +5,7 @@ streams them to the game in the laptop's browser as server-sent events.
 
 Tilt steering: press red on the start screen or while for hire to switch between the joystick and
 tilting the whole controller (roll it like a wheel to steer, tip it forward to drive, back to brake).
-The way it is held at that moment counts as level. The joystick still overrides when it is moved. The game posts back to light the buttons' LEDs and
+Held flat it goes straight and stops. The joystick still overrides when it is moved. The game posts back to light the buttons' LEDs and
 to show its state on the Mini PiTFT, drawn as a taxi meter by meter.py. Needs the SparkFun Qwiic
 packages, Pillow and adafruit-circuitpython-rgb-display (all in the Lab 4 venv).
 
@@ -45,7 +45,8 @@ FLIP_Y = False
 
 ACCEL_ADDRESS = 0x6A           # LSM6DS3-family accelerometer (reports chip ID 0x6A)
 # Which of the accelerometer's axes point to the controller's right, away from the player, and up
-# when it is held level. Check with --test: tipping the right side down should give roll > 0, and
+# when it is held flat (the sensor must sit level in the case: flat is straight ahead and stopped).
+# Check with --test: tipping the right side down should give roll > 0, and
 # tipping the far edge down pitch > 0.
 TILT_RIGHT, TILT_FORWARD, TILT_UP = '+x', '+y', '+z'
 STEER_DEGREES = 35             # roll for full steering
@@ -224,7 +225,7 @@ class Bridge:
         self.axes = {'steer': 0.0, 'drive': 0.0}
         self.i2c = threading.Lock()                     # the LED is set from the web thread
         self.meter, self.meter_at = None, 0             # the game's last state for the screen, and when it came
-        self.tilt, self.level, self.g = False, (0, 0), None   # tilt steering on, its level angles, smoothed gravity
+        self.tilt, self.g = False, None                 # tilt steering on, smoothed gravity
 
     def game_mode(self):
         """What the game is showing, or None when no game has sent its state lately."""
@@ -235,9 +236,8 @@ class Bridge:
             self.send({'notice': 'No tilt sensor found on the controller.'})
             return
         self.tilt = not self.tilt
-        self.level = tilt_angles(self.g)
         print('tilt steering', 'on' if self.tilt else 'off')
-        self.send({'notice': 'Tilt steering: roll the controller to steer, tip it forward to drive.'
+        self.send({'notice': 'Tilt steering: roll the controller to steer, tip it forward to drive. Flat stops.'
                    if self.tilt else 'Joystick steering.'})
 
     def screen(self):
@@ -307,8 +307,8 @@ class Bridge:
             if self.tilt and self.g:
                 roll, pitch = tilt_angles(self.g)
                 # the stick wins whenever it is pushed, so it can still drive or steer on its own
-                steer = steer or tilt_axis(roll - self.level[0], STEER_DEGREES)
-                drive = drive or tilt_axis(pitch - self.level[1], DRIVE_DEGREES)
+                steer = steer or tilt_axis(roll, STEER_DEGREES)
+                drive = drive or tilt_axis(pitch, DRIVE_DEGREES)
             if abs(steer - self.axes['steer']) > 0.01 or abs(drive - self.axes['drive']) > 0.01:
                 self.axes = {'steer': steer, 'drive': drive}
                 self.send({'axis': self.axes})
