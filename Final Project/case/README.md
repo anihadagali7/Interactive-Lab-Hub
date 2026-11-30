@@ -19,10 +19,10 @@ Textured PEI plate) are in `print/`:
 | `print/lid.gcode.3mf` | Top: stick, button and screen openings, posts for the boards (prints top face down) | 48 min | 30 g |
 | `print/tub.gcode.3mf` | Bottom: walls, Pi posts, screw bosses (prints floor down) | 1 h 25 min | 68 g |
 
-For the **Bambu Lab X2D** (same settings, its own presets): `print/lid-x2d.gcode.3mf` (49 min) and
-`print/tub-x2d.gcode.3mf` (1 h 26 min). They print with the first nozzle; pick the PLA spool for it
+For the **Bambu Lab X2D** (same settings, its own presets): `print/coupon-x2d.gcode.3mf` (17 min),
+`print/lid-x2d.gcode.3mf` (49 min) and `print/tub-x2d.gcode.3mf` (1 h 26 min). They print with the first nozzle; pick the PLA spool for it
 in the filament mapping screen when you start the print. Re-slice with
-`python3 slice.py --printer x2d lid tub`.
+`python3 slice.py --printer x2d coupon lid tub`.
 
 Open one in Bambu Studio and press Print, send it from Bambu Handy, or copy it to the printer's
 SD card. 0.20 mm layers, 3 walls, 20% infill, a 5 mm brim, no supports. If the printer has the smooth Cool
