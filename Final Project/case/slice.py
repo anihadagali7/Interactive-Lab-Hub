@@ -1,11 +1,12 @@
-"""Slice the case for the school's Bambu Lab X1 Carbon: stl/*.stl -> print/*.gcode.3mf
+"""Slice the case for the school's Bambu Lab printers: stl/*.stl -> print/*.gcode.3mf
 
     python3 slice.py            the coupon, the lid, the tub, and the whole case on one plate
     python3 slice.py coupon     just one
     python3 slice.py case       the lid and the tub together on one plate, to print in one go
+    python3 slice.py --printer x2d lid tub     the same for the X2D: print/lid-x2d.gcode.3mf ...
 
-Uses Bambu Studio's own presets (X1 Carbon 0.4 nozzle, 0.20mm Standard, Bambu PLA Basic) on the
-Textured PEI plate, with 3 walls and 20% infill. Needs Bambu Studio in /Applications.
+Uses Bambu Studio's own presets for the printer (0.4 nozzle, 0.20mm Standard, Bambu PLA Basic) on
+the Textured PEI plate, with 3 walls, 20% infill and a brim. The X1 Carbon is the default. Needs Bambu Studio in /Applications.
 The files open in Bambu Studio or Bambu Handy and print as they are; no supports.
 """
 import json
@@ -18,8 +19,12 @@ import zipfile
 APP = pathlib.Path('/Applications/BambuStudio.app')
 PRESETS = APP / 'Contents/Resources/profiles/BBL'
 HERE = pathlib.Path(__file__).resolve().parent
-PRINTER, PROCESS, FILAMENT = 'Bambu Lab X1 Carbon 0.4 nozzle', '0.20mm Standard @BBL X1C', 'Bambu PLA Basic @BBL X1C'
-MODEL_ID = 'BL-P001'                 # the X1 Carbon, as Bambu's printers identify it
+# printer, process and filament presets, the model ID Bambu's printers know themselves by, and a
+# suffix for the file names
+PRINTERS = {
+    'x1c': ('Bambu Lab X1 Carbon 0.4 nozzle', '0.20mm Standard @BBL X1C', 'Bambu PLA Basic @BBL X1C', 'BL-P001', ''),
+    'x2d': ('Bambu Lab X2D 0.4 nozzle', '0.20mm Standard @BBL X2D', 'Bambu PLA Basic @BBL X2D 0.4 nozzle', 'N6', '-x2d'),
+}
 CHANGES = {'wall_loops': '3', 'sparse_infill_density': '20%', 'curr_bed_type': 'Textured PEI Plate',
            'brim_type': 'outer_only', 'brim_width': '5'}   # a brim holds the long box's corners down
 
@@ -35,19 +40,19 @@ def preset(kind, name):
     return full
 
 
-def set_model_id(path):
+def set_model_id(path, model_id):
     """The command line leaves the printer's model ID blank in the plate info; the GUI fills it in."""
     with zipfile.ZipFile(path) as z:
         files = {i: z.read(i.filename) for i in z.infolist()}
     with zipfile.ZipFile(path, 'w') as z:
         for info, data in files.items():
             if info.filename == 'Metadata/slice_info.config':
-                data = data.replace(b'key="printer_model_id" value=""', f'key="printer_model_id" value="{MODEL_ID}"'.encode())
+                data = data.replace(b'key="printer_model_id" value=""', f'key="printer_model_id" value="{model_id}"'.encode())
             z.writestr(info, data)
 
 
-def slice_part(part, settings):
-    out = HERE / 'print' / f'{part}.gcode.3mf'
+def slice_part(part, settings, model_id, suffix):
+    out = HERE / 'print' / f'{part}{suffix}.gcode.3mf'
     out.parent.mkdir(exist_ok=True)
     out.unlink(missing_ok=True)
     result = subprocess.run([
@@ -61,7 +66,7 @@ def slice_part(part, settings):
     for folder in (out.parent, HERE, pathlib.Path.cwd()):          # Bambu Studio's working files
         for leftover in ('plate_1.gcode', 'result.json'):
             (folder / leftover).unlink(missing_ok=True)
-    set_model_id(out)
+    set_model_id(out, model_id)
     with zipfile.ZipFile(out) as z:
         head = z.read('Metadata/plate_1.gcode')[:4000].decode(errors='replace')
     when = next((l.split('total estimated time:')[1].strip() for l in head.splitlines() if 'total estimated time' in l), '?')
@@ -70,12 +75,17 @@ def slice_part(part, settings):
 
 
 if __name__ == '__main__':
-    parts = sys.argv[1:] or ['coupon', 'lid', 'tub', 'case']
-    printer, process, filament = preset('machine', PRINTER), preset('process', PROCESS), preset('filament', FILAMENT)
+    args = sys.argv[1:]
+    which = 'x1c'
+    if args[:1] == ['--printer']:
+        which, args = args[1], args[2:]
+    machine_name, process_name, filament_name, model_id, suffix = PRINTERS[which]
+    parts = args or ['coupon', 'lid', 'tub', 'case']
+    printer, process, filament = preset('machine', machine_name), preset('process', process_name), preset('filament', filament_name)
     process.update(CHANGES)
     with tempfile.TemporaryDirectory() as tmp:
         settings = pathlib.Path(tmp)
         for name, data in [('machine', printer), ('process', process), ('filament', filament)]:
             (settings / f'{name}.json').write_text(json.dumps(data))
         for part in parts:
-            slice_part(part, settings)
+            slice_part(part, settings, model_id, suffix)
