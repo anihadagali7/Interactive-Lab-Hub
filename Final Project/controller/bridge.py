@@ -1,7 +1,11 @@
 """Five Star Taxi controller bridge. Runs on the Raspberry Pi.
 
-Reads the Qwiic Joystick and Qwiic Buttons about 60 times a second and streams them to the game
-in the laptop's browser as server-sent events. The game posts back to light the buttons' LEDs and
+Reads the Qwiic Joystick, the Qwiic Buttons and the accelerometer about 60 times a second and
+streams them to the game in the laptop's browser as server-sent events.
+
+Tilt steering: press red on the start screen or while for hire to switch between the joystick and
+tilting the whole controller (roll it like a wheel to steer, tip it forward to drive, back to brake).
+The way it is held at that moment counts as level. The joystick still overrides when it is moved. The game posts back to light the buttons' LEDs and
 to show its state on the Mini PiTFT, drawn as a taxi meter by meter.py. Needs the SparkFun Qwiic
 packages, Pillow and adafruit-circuitpython-rgb-display (all in the Lab 4 venv).
 
@@ -12,12 +16,15 @@ Endpoints (CORS open, so a page served from the laptop can use them):
     GET  /events   stream of JSON messages:
                    {"axis": {"steer": -1..1, "drive": -1..1}}   +steer = right, +drive = forward
                    {"button": name, "down": true|false}
+                   {"notice": text}                             a message for the player
     POST /led      body "pulse", "on" or "off"
     POST /meter    body JSON: what the controller's screen shows (see meter.py's SAMPLES)
 """
 import json
+import math
 import queue
 import socket
+import struct
 import sys
 import threading
 import time
@@ -35,6 +42,31 @@ DECLINE_ADDRESS = 0x5B         # red button, moved off the factory address (see 
 SWAP_XY = False
 FLIP_X = True
 FLIP_Y = False
+
+ACCEL_ADDRESS = 0x6A           # LSM6DS3-family accelerometer (reports chip ID 0x6A)
+# Which of the accelerometer's axes point to the controller's right, away from the player, and up
+# when it is held level. Check with --test: tipping the right side down should give roll > 0, and
+# tipping the far edge down pitch > 0.
+TILT_RIGHT, TILT_FORWARD, TILT_UP = '+x', '+y', '+z'
+STEER_DEGREES = 35             # roll for full steering
+DRIVE_DEGREES = 25             # pitch for full throttle (or full brake, tipped back)
+TILT_DEAD = 5                  # degrees either way that count as level
+SMOOTH = 0.3                   # share of each new reading kept: lower is steadier but slower
+
+
+def tilt_angles(g):
+    """Roll (right side down is +) and pitch (far edge down is +) in degrees, from the gravity the
+    accelerometer reads as (x, y, z) in any unit."""
+    right, forward, up = (g['xyz'.index(a[1])] * (-1 if a[0] == '-' else 1) for a in (TILT_RIGHT, TILT_FORWARD, TILT_UP))
+    # at rest the sensor reads 'up', so the side that dips reads negative
+    return (math.degrees(math.atan2(-right, math.hypot(forward, up))),
+            math.degrees(math.atan2(-forward, math.hypot(right, up))))
+
+
+def tilt_axis(degrees, full):
+    """An angle away from level to -1..1, with TILT_DEAD degrees of dead zone."""
+    v = max(0.0, abs(degrees) - TILT_DEAD) / (full - TILT_DEAD)
+    return round(math.copysign(min(1.0, v), degrees), 3)
 
 
 def to_axis(raw, centre, flip):
@@ -117,6 +149,13 @@ class Hardware:
         self.centre = (sum(xs) / 8, sum(ys) / 8)
         for b in self.lights:
             b.LED_off()
+        try:
+            from smbus2 import SMBus
+            self.bus = SMBus(1)
+            self.bus.write_byte_data(ACCEL_ADDRESS, 0x10, 0x40)   # CTRL1_XL: accelerometer on, 104 Hz, ±2 g
+        except OSError:
+            self.bus = None
+            print('No accelerometer at 0x6A: tilt steering is unavailable.')
 
     @property
     def lights(self):
@@ -131,6 +170,12 @@ class Hardware:
         return (to_axis(x, cx, FLIP_X), to_axis(y, cy, FLIP_Y),
                 self.stick.button == 0,
                 [b.is_button_pressed() for b in self.lights])
+
+    def gravity(self):
+        """The accelerometer's raw (x, y, z), or None without one."""
+        if not self.bus:
+            return None
+        return struct.unpack('<hhh', bytes(self.bus.read_i2c_block_data(ACCEL_ADDRESS, 0x28, 6)))
 
     def led(self, state):
         """'pulse' (a request is waiting: both buttons), 'on' (the rating card: accept only) or 'off'"""
@@ -179,6 +224,21 @@ class Bridge:
         self.axes = {'steer': 0.0, 'drive': 0.0}
         self.i2c = threading.Lock()                     # the LED is set from the web thread
         self.meter, self.meter_at = None, 0             # the game's last state for the screen, and when it came
+        self.tilt, self.level, self.g = False, (0, 0), None   # tilt steering on, its level angles, smoothed gravity
+
+    def game_mode(self):
+        """What the game is showing, or None when no game has sent its state lately."""
+        return self.meter.get('mode') if self.clients and self.meter and time.monotonic() - self.meter_at < 3 else None
+
+    def toggle_tilt(self):
+        if not self.g:
+            self.send({'notice': 'No tilt sensor found on the controller.'})
+            return
+        self.tilt = not self.tilt
+        self.level = tilt_angles(self.g)
+        print('tilt steering', 'on' if self.tilt else 'off')
+        self.send({'notice': 'Tilt steering: roll the controller to steer, tip it forward to drive.'
+                   if self.tilt else 'Joystick steering.'})
 
     def screen(self):
         """Redraw the screen whenever what it should show changes."""
@@ -194,12 +254,12 @@ class Bridge:
             if now - ip_at > 10:
                 ip, ip_at = address(), now
             # the game counts as here while it is connected and has sent its state recently
-            state = self.meter if self.clients and now - self.meter_at < 3 else None
-            key = json.dumps([state, ip])
+            state = self.meter if self.game_mode() else None
+            key = json.dumps([state, ip, self.tilt])
             if key != shown:
                 shown = key
                 try:
-                    screen.show(meter.draw(state, ip))
+                    screen.show(meter.draw(state, ip, self.tilt))
                 except OSError as e:
                     print('screen failed:', e, file=sys.stderr)
             time.sleep(0.1)
@@ -226,16 +286,29 @@ class Bridge:
     def run(self):
         self.find_hardware()
         roles = [AcceptButton(), DeclineButton()] if self.hw.second else [OneButton()]
-        nitro = False
+        nitro, red = False, False
         while True:
             start = time.monotonic()
             try:
                 with self.i2c:
                     steer, drive, clicked, pressed = self.hw.read()
+                    g = self.hw.gravity()
             except OSError as e:                         # a glitch on the bus: skip this reading
                 print('read failed:', e, file=sys.stderr)
                 time.sleep(0.05)
                 continue
+            if g:
+                self.g = g if self.g is None else tuple(a + SMOOTH * (b - a) for a, b in zip(self.g, g))
+            # red has no job on the start screen or while for hire, so there it switches tilt steering
+            if len(pressed) > 1 and pressed[1] != red:
+                red = pressed[1]
+                if red and self.game_mode() in ('menu', 'idle'):
+                    self.toggle_tilt()
+            if self.tilt and self.g:
+                roll, pitch = tilt_angles(self.g)
+                # the stick wins whenever it is pushed, so it can still drive or steer on its own
+                steer = steer or tilt_axis(roll - self.level[0], STEER_DEGREES)
+                drive = drive or tilt_axis(pitch - self.level[1], DRIVE_DEGREES)
             if abs(steer - self.axes['steer']) > 0.01 or abs(drive - self.axes['drive']) > 0.01:
                 self.axes = {'steer': steer, 'drive': drive}
                 self.send({'axis': self.axes})
@@ -321,7 +394,9 @@ def test(hw):
     print('Move the stick and press things. Ctrl+C to stop.')
     while True:
         steer, drive, clicked, pressed = hw.read()
-        print(f'\rsteer {steer:+.2f}  drive {drive:+.2f}  click {clicked!s:5}  buttons {pressed}', end='', flush=True)
+        g = hw.gravity()
+        tilt = 'roll {:+4.0f}  pitch {:+4.0f}'.format(*tilt_angles(g)) if g else 'no accelerometer'
+        print(f'\rsteer {steer:+.2f}  drive {drive:+.2f}  click {clicked!s:5}  buttons {pressed}  {tilt}  ', end='', flush=True)
         time.sleep(0.05)
 
 

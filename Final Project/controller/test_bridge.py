@@ -1,7 +1,7 @@
 """Checks for the bridge's pure parts. Runs anywhere: python3 -m unittest test_bridge"""
 import unittest
 
-from bridge import HOLD, AcceptButton, DeclineButton, OneButton, to_axis
+from bridge import HOLD, STEER_DEGREES, TILT_DEAD, AcceptButton, DeclineButton, OneButton, tilt_angles, tilt_axis, to_axis
 
 
 class AxisTest(unittest.TestCase):
@@ -47,6 +47,27 @@ class TwoButtonTest(unittest.TestCase):
         self.assertEqual(b.update(True, 0), [('decline', True), ('decline', False), ('cancel', True)])
         self.assertEqual(b.update(True, 3), [])
         self.assertEqual(b.update(False, 4), [('cancel', False)])
+
+
+class TiltTest(unittest.TestCase):
+    def test_flat_is_level(self):
+        roll, pitch = tilt_angles((0, 0, 16384))
+        self.assertAlmostEqual(roll, 0)
+        self.assertAlmostEqual(pitch, 0)
+
+    def test_right_side_down_rolls_right_and_far_edge_down_pitches_forward(self):
+        # 30 degrees: gravity's 'up' reading leans away from the side that dips
+        roll, pitch = tilt_angles((-8192, 0, 14189))
+        self.assertAlmostEqual(roll, 30, places=0)
+        self.assertAlmostEqual(pitch, 0, places=0)
+        roll, pitch = tilt_angles((0, -8192, 14189))
+        self.assertAlmostEqual(roll, 0, places=0)
+        self.assertAlmostEqual(pitch, 30, places=0)
+
+    def test_axis_has_dead_zone_and_tops_out(self):
+        self.assertEqual(tilt_axis(TILT_DEAD - 1, STEER_DEGREES), 0)
+        self.assertEqual(tilt_axis(-STEER_DEGREES - 10, STEER_DEGREES), -1)
+        self.assertAlmostEqual(tilt_axis((STEER_DEGREES + TILT_DEAD) / 2, STEER_DEGREES), 0.5)
 
 
 if __name__ == '__main__':

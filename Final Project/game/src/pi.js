@@ -29,6 +29,7 @@ export function connectPi(input, notify) {
   events.onopen = () => {
     connected = true;
     notify('Controller connected');
+    for (const el of document.querySelectorAll('.pi-only')) el.hidden = false;
     if (lastLed) send(lastLed);
   };
   events.onerror = () => {
@@ -42,6 +43,7 @@ export function connectPi(input, notify) {
   };
   events.onmessage = e => {
     const m = JSON.parse(e.data);
+    if (m.notice) notify(m.notice);
     if (m.axis) for (const [name, value] of Object.entries(m.axis)) input.axis(name, value);
     if (m.button) {
       if (m.down) held.add(m.button); else held.delete(m.button);

@@ -155,7 +155,15 @@ screen, and if the Pi drops out the taxi lets go of the controls and the game ke
 |---|---|---|
 | Qwiic Joystick | 0x20 | Steer and drive. Click for nitro. |
 | Green Qwiic Button | 0x6F | Accept a ride, continue past the rating card. Its LED pulses while a request waits and stays lit on the rating card. |
-| Red Qwiic Button | 0x5B | Decline a request. Hold it for a second to cancel a ride. Its LED pulses while a request waits. |
+| Red Qwiic Button | 0x5B | Decline a request. Hold it for a second to cancel a ride. Its LED pulses while a request waits. On the start screen and while for hire, switch between joystick and tilt steering. |
+| Accelerometer (LSM6DS3 family) | 0x6A | Tilt steering: roll the controller like a wheel to steer, tip it forward to drive and back to brake. |
+
+**Tilt steering.** Press red on the start screen or while FOR HIRE; the controller's screen shows
+`steer: tilt` or `steer: stick`. The way the controller is held at that moment counts as level, and
+the joystick still takes over whenever it is pushed. If tilting goes the wrong way, run
+`bridge.py --test` (roll should rise tipping the right side down, pitch tipping the far edge down) and
+change `TILT_RIGHT` / `TILT_FORWARD` in `bridge.py`; `STEER_DEGREES` and `DRIVE_DEGREES` set how far
+to tilt for full lock and full throttle.
 
 With only one button connected, that button does both jobs: tap to accept, hold to decline or cancel.
 Two Qwiic Buttons both ship at 0x6F, so the red one was moved to 0x5B (only it connected, then
