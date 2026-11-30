@@ -20,7 +20,8 @@ PRESETS = APP / 'Contents/Resources/profiles/BBL'
 HERE = pathlib.Path(__file__).resolve().parent
 PRINTER, PROCESS, FILAMENT = 'Bambu Lab X1 Carbon 0.4 nozzle', '0.20mm Standard @BBL X1C', 'Bambu PLA Basic @BBL X1C'
 MODEL_ID = 'BL-P001'                 # the X1 Carbon, as Bambu's printers identify it
-CHANGES = {'wall_loops': '3', 'sparse_infill_density': '20%', 'curr_bed_type': 'Textured PEI Plate'}
+CHANGES = {'wall_loops': '3', 'sparse_infill_density': '20%', 'curr_bed_type': 'Textured PEI Plate',
+           'brim_type': 'outer_only', 'brim_width': '5'}   # a brim holds the long box's corners down
 
 
 def preset(kind, name):
