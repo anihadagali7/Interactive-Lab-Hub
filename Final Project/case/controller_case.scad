@@ -65,6 +65,11 @@ function button(k) = [BX[k] + 7.62, BY + 12.7];      // each board is turned a q
 
 W = BX[1] + 25.4 + 3 + WALL;
 
+// the accelerometer (Adafruit LSM6DS3TR-C, 1.0" x 0.7", holes 0.8" x 0.5" apart), behind the buttons
+// with its plugs facing left and right, hanging at the buttons' height. Mount it chip side up, level.
+ACCEL = [BX[0] + 16, D - WALL - 1 - 17.8];
+ACCEL_TOP = UNDER - 5;
+
 // the screen's visible area, from Adafruit's drawing of the Mini PiTFT (Pi coordinates)
 SCREEN = [pi([34, 48.3]), pi([8, 34.2])];   // two corners, already in case coordinates
 SCREEN_TOP = PI_TOP + PI_SCREEN;
@@ -72,6 +77,7 @@ SCREEN_TOP = PI_TOP + PI_SCREEN;
 BOSSES = [[WALL + 4, WALL + 4], [W - WALL - 4, WALL + 4], [WALL + 4, D - WALL - 4], [W - WALL - 4, D - WALL - 4]];
 JOY_POSTS = [for (h = [[2.54, 48.26], [22.86, 48.26], [2.54, 27.94], [22.86, 27.94]]) [JX + h[0], JY + h[1]]];
 BTN_POSTS = [for (k = [0, 1], h = [[2.54, 2.54], [2.54, 22.86]]) [BX[k] + h[0], BY + h[1]]];
+ACCEL_POSTS = [for (h = [[2.54, 2.54], [22.86, 2.54], [2.54, 15.24], [22.86, 15.24]]) ACCEL + h];
 PI_POSTS = [for (h = [[3.5, 3.5], [61.5, 3.5], [3.5, 52.5], [61.5, 52.5]]) pi(h)];
 
 assert(BTN_TOP + BTN_BODY < UNDER, "button switch bodies would hit the lid");
@@ -120,6 +126,7 @@ module lid() {
             }
             for (p = JOY_POSTS) translate([p[0], p[1], JOY_TOP]) cylinder(d = 6.5, h = UNDER - JOY_TOP + 0.01);
             for (p = BTN_POSTS) translate([p[0], p[1], BTN_TOP]) cylinder(d = 6.5, h = UNDER - BTN_TOP + 0.01);
+            for (p = ACCEL_POSTS) translate([p[0], p[1], ACCEL_TOP]) cylinder(d = 6, h = UNDER - ACCEL_TOP + 0.01);
         }
         translate([STICK[0], STICK[1], UNDER - 1]) cylinder(d = JOY_HOLE, h = LID + 2);
         for (k = [0, 1]) translate([button(k)[0], button(k)[1], UNDER - 1]) cylinder(d = BTN_CAP_D + 2 * CLEAR, h = LID + 2);
@@ -140,6 +147,7 @@ module lid() {
             translate([0, 0, 2 + LID - 1.8]) cylinder(d1 = SCREW_D, d2 = 6.6, h = 1.81);
         }
         for (p = concat(JOY_POSTS, BTN_POSTS)) translate([p[0], p[1], 0]) cylinder(d = PILOT_D, h = UNDER - 0.6);
+        for (p = ACCEL_POSTS) translate([p[0], p[1], 0]) cylinder(d = PI_PILOT_D, h = UNDER + 0.8);   // M2.5
     }
 }
 
@@ -175,6 +183,10 @@ module electronics() {
         color("ivory") translate([button(k)[0] - 6, button(k)[1] - 6, BTN_TOP]) cube([12, 12, BTN_BODY]);
         color(k ? "limegreen" : "red") translate([button(k)[0], button(k)[1], BTN_TOP + BTN_BODY]) cylinder(d = BTN_CAP_D, h = BTN_CAP);
     }
+    // accelerometer: board, chips in the middle, and a Qwiic plug at each end
+    color("purple") translate([ACCEL[0], ACCEL[1], ACCEL_TOP - PCB]) cube([25.4, 17.8, PCB]);
+    color("plum") translate([ACCEL[0] + 5.6, ACCEL[1] + 1, ACCEL_TOP]) cube([14.2, 15.8, 2]);
+    color("white") for (x = [-5, 21]) translate([ACCEL[0] + x, ACCEL[1] + 6, ACCEL_TOP]) cube([9.4, 5.8, 3]);
 }
 
 // ---------------------------------------------------------------- what to show

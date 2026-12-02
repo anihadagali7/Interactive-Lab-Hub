@@ -46,6 +46,7 @@ FLIP_Y = False
 ACCEL_ADDRESS = 0x6A           # LSM6DS3-family accelerometer (reports chip ID 0x6A)
 # Which of the accelerometer's axes point to the controller's right, away from the player, and up
 # when it is held flat (the sensor must sit level in the case: flat is straight ahead and stopped).
+# In the case it sits behind the buttons, chip side up (see case/controller_case.scad).
 # Check with --test: tipping the right side down should give roll > 0, and
 # tipping the far edge down pitch > 0.
 TILT_RIGHT, TILT_FORWARD, TILT_UP = '+x', '+y', '+z'

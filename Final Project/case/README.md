@@ -14,13 +14,13 @@ Textured PEI plate) are in `print/`:
 
 | File | What | Time | PLA |
 |---|---|---|---|
-| **`print/case3.gcode.3mf`** | **The lid and the tub together on one plate, 15 mm apart: the whole case in one print, with a 5 mm brim to keep the corners down** | 2 h 12 min | 98 g |
+| **`print/case3.gcode.3mf`** | **The lid and the tub together on one plate, 15 mm apart: the whole case in one print, with a 5 mm brim to keep the corners down** | 2 h 15 min | 98 g |
 | `print/coupon.gcode.3mf` | Two small pieces of the lid, to check the fit first | 15 min | 7 g |
-| `print/lid.gcode.3mf` | Top: stick, button and screen openings, posts for the boards (prints top face down) | 48 min | 30 g |
+| `print/lid.gcode.3mf` | Top: stick, button and screen openings, posts for the boards and the accelerometer (prints top face down) | 51 min | 30 g |
 | `print/tub.gcode.3mf` | Bottom: walls, Pi posts, screw bosses (prints floor down) | 1 h 25 min | 68 g |
 
 For the **Bambu Lab X2D** (same settings, its own presets): `print/coupon-x2d.gcode.3mf` (17 min),
-`print/lid-x2d.gcode.3mf` (49 min) and `print/tub-x2d.gcode.3mf` (1 h 26 min). They print with the first nozzle; pick the PLA spool for it
+`print/lid-x2d.gcode.3mf` (52 min) and `print/tub-x2d.gcode.3mf` (1 h 26 min). They print with the first nozzle; pick the PLA spool for it
 in the filament mapping screen when you start the print. Re-slice with
 `python3 slice.py --printer x2d coupon lid tub`.
 
@@ -47,6 +47,7 @@ stand about 1 mm above it and press without rubbing. If not, change `JOY_HOUSING
 |---|---|---|
 | Joystick and buttons onto the lid posts | M3 × 6 (or 4-40 × 1/4"), self-tapping into plastic | 8 |
 | Pi onto the tub posts | M2.5 × 6 | 4 |
+| Accelerometer onto the lid posts behind the buttons | M2.5 × 6 (its holes are 2.5 mm, too small for M3) | 4 |
 | Lid onto the tub, from the top | M3 × 10 countersunk | 4 |
 
 ## Not settled yet
