@@ -26,6 +26,18 @@ node --test
 
 ## Controls
 
+The controller is the main way to play; the screen only shows its buttons.
+
+| Controller | Action |
+|---|---|
+| Joystick (or tilting the controller, when the controls swap) | Drive and steer |
+| Click the stick | Nitro |
+| Green | Accept a ride, continue, go online, play again |
+| Red | Decline a ride; hold it to cancel the ride you accepted |
+| Green or red | Answer your rider (each question offers two of its three replies) |
+
+The keyboard still works for testing and running a demo, but nothing on screen mentions it:
+
 | Key | Action |
 |---|---|
 | W A S D or arrows | Drive and steer |
@@ -34,7 +46,7 @@ node --test
 | E or Enter | Accept a ride request, continue |
 | Q | Decline a ride request |
 | Hold X | Cancel the ride you accepted |
-| 1 2 3 | Reply to your rider |
+| 1 2 | Reply to your rider |
 | M | City map |
 | V | Change camera |
 | H | Horn |

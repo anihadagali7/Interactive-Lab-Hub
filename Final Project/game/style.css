@@ -24,6 +24,10 @@ kbd {
   font: 600 12px ui-monospace, Menlo, monospace; color: #10161e; background: #e9edf2;
   border-radius: 5px; border-bottom: 2px solid #9aa5b1;
 }
+/* the controller's buttons, as they look on it */
+.btn { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 50%; vertical-align: -0.1em; margin: 0 2px; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25); }
+.btn.green { background: #3ddc84; }
+.btn.red { background: #ff4d4d; }
 .keys { display: flex; gap: 16px; margin-top: 10px; color: var(--dim); font-size: 13px; flex-wrap: wrap; }
 
 #stats { top: 16px; left: 16px; display: flex; gap: 20px; }

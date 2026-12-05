@@ -38,13 +38,13 @@
     <div class="leg"><span class="dot pickup"></span><span id="request-pickup"></span></div>
     <div class="leg"><span class="dot dropoff"></span><span id="request-dropoff"></span></div>
     <div class="timer"><div id="request-timer"></div></div>
-    <div class="keys"><span><kbd>E</kbd> Accept</span><span><kbd>Q</kbd> Decline</span></div>
+    <div class="keys"><span><i class="btn green"></i> Accept</span><span><i class="btn red"></i> Decline</span></div>
   </div>
 
   <div class="card" id="trip" hidden>
     <div class="trip-row"><span class="label">Rider comfort</span><div class="bar"><div id="comfort"></div></div></div>
     <div class="trip-row"><span class="label">Time</span><span id="trip-time">0:00</span><span class="label" id="trip-par"></span></div>
-    <div class="keys"><span>Hold <kbd>X</kbd> to cancel the ride</span></div>
+    <div class="keys"><span>Hold <i class="btn red"></i> to cancel the ride</span></div>
     <div class="timer" id="cancel-wrap" hidden><div id="cancel-timer"></div></div>
   </div>
 
@@ -66,7 +66,6 @@
     <div class="dash-row"><span class="label">Car</span><div class="bar"><div id="health"></div></div></div>
   </div>
 
-  <div id="hints"><kbd>C</kbd> Controls <kbd>M</kbd> Map</div>
 </div>
 
 <div class="overlay" id="bigmap" hidden>
@@ -86,7 +85,7 @@
       <div><kbd>E</kbd> or <kbd>Enter</kbd></div><div>Accept a ride request</div>
       <div><kbd>Q</kbd></div><div>Decline a ride request</div>
       <div>Hold <kbd>X</kbd></div><div>Cancel the ride you accepted</div>
-      <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></div><div>Reply to your rider</div>
+      <div><kbd>1</kbd> <kbd>2</kbd></div><div>Reply to your rider</div>
       <div><kbd>M</kbd></div><div>City map</div>
       <div><kbd>V</kbd></div><div>Change camera</div>
       <div><kbd>H</kbd></div><div>Horn</div>
@@ -114,7 +113,7 @@
     </div>
     <div id="rating-summary"></div>
     <div id="rating-fare"></div>
-    <div class="keys"><span><kbd>E</kbd> Continue</span></div>
+    <div class="keys"><span><i class="btn green"></i> Continue</span></div>
   </div>
 </div>
 
@@ -124,16 +123,15 @@
     <p>Pick riders up, keep them talking, and get them there fast and in one piece. Every rider rates you out of five.</p>
     <p>A shift lasts <b>3 rides or 3 minutes</b>, whichever comes first.</p>
     <div class="controls compact">
-      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div>Drive</div>
-      <div><kbd>E</kbd> / <kbd>Q</kbd></div><div>Accept or decline a ride</div>
-      <div>Hold <kbd>X</kbd></div><div>Cancel a ride</div>
-      <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></div><div>Reply to your rider</div>
-      <div><kbd>Shift</kbd></div><div>Nitro</div>
-      <div><kbd>C</kbd></div><div>All controls</div>
+      <div>Joystick</div><div>Drive and steer</div>
+      <div>Click the stick</div><div>Nitro</div>
+      <div><i class="btn green"></i> / <i class="btn red"></i></div><div>Accept or decline a ride</div>
+      <div>Hold <i class="btn red"></i></div><div>Cancel a ride</div>
+      <div><i class="btn green"></i> / <i class="btn red"></i></div><div>Answer your rider</div>
     </div>
-    <p class="pi-only" hidden>Watch out: while you drive, the controller suddenly swaps between the joystick and tilt. In tilt, roll it like a wheel to steer and tip it forward to drive.</p>
+    <p>Watch out: while you drive, the controller suddenly swaps between the joystick and tilt. In tilt, roll it like a wheel to steer and tip it forward to drive.</p>
     <button id="go-online">Go online</button>
-    <div class="keys"><span>or press <kbd>Enter</kbd></span></div>
+    <div class="keys"><span>or press <i class="btn green"></i></span></div>
   </div>
 </div>
 
@@ -148,7 +146,7 @@
       <span>Time</span><b id="over-time"></b>
     </div>
     <button id="play-again">Play again</button>
-    <div class="keys"><span>or press <kbd>Enter</kbd></span></div>
+    <div class="keys"><span>or press <i class="btn green"></i></span></div>
   </div>
 </div>
 

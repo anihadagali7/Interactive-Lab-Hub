@@ -1,5 +1,6 @@
 // Rider conversations. Today this is a scripted stand-in: the rider says a line and the
-// driver picks one of three replies with the 1/2/3 keys. Each reply carries a score from
+// driver picks one of two replies with the controller's green or red button (or 1 / 2), drawn
+// at random from that line's three (kind, neutral, rude). Each reply carries a score from
 // 1 (rude) to 5 (kind), and the scores feed the conversation part of the rating.
 //
 // The voice version (microphone -> Qwen -> Piper on the Pi) replaces this class and keeps
@@ -147,7 +148,10 @@ export class Chat {
   constructor(hud, input, audio) {
     this.hud = hud; this.audio = audio;
     this.rider = null;
-    for (const n of [1, 2, 3]) input.onPress(`reply${n}`, () => this.reply(n - 1));
+    for (const n of [1, 2]) input.onPress(`reply${n}`, () => this.reply(n - 1));
+    // during a ride green and red have no other job on a tap (holding red cancels the ride)
+    input.onPress('accept', () => this.reply(0));
+    input.onPress('decline', () => this.reply(1));
   }
 
   start(rider) {
@@ -175,7 +179,7 @@ export class Chat {
   }
 
   ask([line, replies]) {
-    this.options = shuffled(replies);
+    this.options = shuffled(replies).slice(0, 2);     // two buttons, so two of the three
     this.replyLeft = REPLY_SECONDS;
     this.hud.showChat(this.rider, line);
     this.hud.setReplies(this.options.map(o => o[0]));

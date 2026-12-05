@@ -227,9 +227,9 @@ export class Hud {
     $('chat-replies').innerHTML = '';
     replies.forEach((text, k) => {
       const row = document.createElement('div');
-      const key = document.createElement('kbd');
-      key.textContent = k + 1;
-      row.append(key, ` ${text}`);
+      const button = document.createElement('i');
+      button.className = `btn ${k ? 'red' : 'green'}`;     // the first reply is green's, the second red's
+      row.append(button, ` ${text}`);
       $('chat-replies').append(row);
     });
     $('chat-timer-wrap').hidden = !replies.length;

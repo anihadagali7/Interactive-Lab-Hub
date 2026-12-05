@@ -29,7 +29,6 @@ export function connectPi(input, notify) {
   events.onopen = () => {
     connected = true;
     notify('Controller connected');
-    for (const el of document.querySelectorAll('.pi-only')) el.hidden = false;
     if (lastLed) send(lastLed);
   };
   events.onerror = () => {
