@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "taxi-game",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["Final Project/game/serve.py"],
+      "port": 5173
+    }
+  ]
+}
