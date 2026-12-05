@@ -49,11 +49,12 @@ ACCEL_ADDRESS = 0x6A           # LSM6DS3-family accelerometer (reports chip ID 0
 # In the case it sits behind the buttons, chip side up (see case/controller_case.scad).
 # Check with --test: tipping the right side down should give roll > 0, and
 # tipping the far edge down pitch > 0.
-TILT_RIGHT, TILT_FORWARD, TILT_UP = '+x', '+y', '+z'
+TILT_RIGHT, TILT_FORWARD, TILT_UP = '+x', '-y', '+z'
 STEER_DEGREES = 35             # roll for full steering
 DRIVE_DEGREES = 25             # pitch for full throttle (or full brake, tipped back)
 TILT_DEAD = 5                  # degrees either way that count as level
 SMOOTH = 0.3                   # share of each new reading kept: lower is steadier but slower
+STICK_OVERRIDE = 0.25          # how far the stick must be pushed to take over from tilt (it rests a little off zero)
 
 
 def tilt_angles(g):
@@ -204,7 +205,7 @@ class Screen:
         self.backlight.value = True
 
     def show(self, image):
-        self.disp.image(image, 90)
+        self.disp.image(image, 270)                     # 90 or 270, whichever way up the screen sits in the case
         image.save('/dev/shm/meter.png')                # a copy in memory, for checking the screen over SSH
 
 
@@ -307,9 +308,11 @@ class Bridge:
                     self.toggle_tilt()
             if self.tilt and self.g:
                 roll, pitch = tilt_angles(self.g)
-                # the stick wins whenever it is pushed, so it can still drive or steer on its own
-                steer = steer or tilt_axis(roll, STEER_DEGREES)
-                drive = drive or tilt_axis(pitch, DRIVE_DEGREES)
+                # the stick wins when it is clearly pushed, so it can still drive or steer on its own
+                if abs(steer) < STICK_OVERRIDE:
+                    steer = tilt_axis(roll, STEER_DEGREES)
+                if abs(drive) < STICK_OVERRIDE:
+                    drive = tilt_axis(pitch, DRIVE_DEGREES)
             if abs(steer - self.axes['steer']) > 0.01 or abs(drive - self.axes['drive']) > 0.01:
                 self.axes = {'steer': steer, 'drive': drive}
                 self.send({'axis': self.axes})

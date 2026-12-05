@@ -1,7 +1,7 @@
 """Checks for the bridge's pure parts. Runs anywhere: python3 -m unittest test_bridge"""
 import unittest
 
-from bridge import HOLD, STEER_DEGREES, TILT_DEAD, AcceptButton, DeclineButton, OneButton, tilt_angles, tilt_axis, to_axis
+from bridge import HOLD, STEER_DEGREES, TILT_DEAD, TILT_FORWARD, AcceptButton, DeclineButton, OneButton, tilt_angles, tilt_axis, to_axis
 
 
 class AxisTest(unittest.TestCase):
@@ -60,7 +60,8 @@ class TiltTest(unittest.TestCase):
         roll, pitch = tilt_angles((-8192, 0, 14189))
         self.assertAlmostEqual(roll, 30, places=0)
         self.assertAlmostEqual(pitch, 0, places=0)
-        roll, pitch = tilt_angles((0, -8192, 14189))
+        far_edge_down = (0, -8192 if TILT_FORWARD[0] == '+' else 8192, 14189)   # the sensor's forward axis dips
+        roll, pitch = tilt_angles(far_edge_down)
         self.assertAlmostEqual(roll, 0, places=0)
         self.assertAlmostEqual(pitch, 30, places=0)
 
