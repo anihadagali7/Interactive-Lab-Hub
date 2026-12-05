@@ -71,7 +71,7 @@ def tilt_angles(g):
 
 class Switcher:
     """When to swap between the joystick and tilt: after a random stretch of driving time. The clock
-    only runs while driving, and the start screen (or no game) puts it back on the joystick."""
+    only runs while driving, and the start screen, the end of a shift or no game puts it back on the joystick."""
 
     def __init__(self, rng=random):
         self.rng = rng
@@ -81,7 +81,7 @@ class Switcher:
     def update(self, mode, dt, can_tilt):
         """@returns True when the controls have just swapped"""
         if mode not in DRIVING:
-            if mode in (None, 'menu') and self.tilt:
+            if mode in (None, 'menu', 'over') and self.tilt:
                 self.tilt, self.left = False, self.rng.uniform(*SWITCH_SECONDS)
             return False
         self.left -= dt

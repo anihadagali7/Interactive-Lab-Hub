@@ -70,7 +70,8 @@ taxiRoot.add(headlights, headlights.target);
 const atmosphere = new Atmosphere({ scene, world, sun, ambient, lamps: props.list.filter(p => p.type === 'lamp'), headlights, renderer });
 const rules = new RoadRules();
 // right-hand lane of a central north-south road, facing south
-car.place(roadPos(3) - LANE_OUTER, (roadPos(2) + roadPos(3)) / 2, 0);
+const toStart = () => car.place(roadPos(3) - LANE_OUTER, (roadPos(2) + roadPos(3)) / 2, 0);
+toStart();
 
 // ---- everyone else
 const TRAFFIC_COLORS = [0xd9483b, 0x3b7dd9, 0xf2f2f2, 0x2f3542, 0x4caf6e, 0x9b59b6, 0xe08a2e, 0x8fa3b8, 0x1f8a8a, 0xc9b28a];
@@ -90,8 +91,14 @@ const chat = new Chat(hud, input, audio);
 const rides = new Rides({ scene, car, hud, chat, audio, input, vehicle, taxi: { root: taxiRoot, doors: taxi.doors }, patience: () => atmosphere.patience });
 traffic.onHonk = other => audio.honk(1 - Math.hypot(other.x - car.x, other.z - car.z) / 60);
 
+// A shift (one game) ends after this many rides or this much driving, whichever comes first.
+const SHIFT = { rides: 3, seconds: 180 };
+hud.ridesGoal = SHIFT.rides;
+
 const game = {
-  state: 'menu',              // menu | playing | paused
+  state: 'menu',              // menu | playing | paused | over (the end-of-shift summary)
+  shiftLeft: SHIFT.seconds,   // driving seconds left in this shift
+  overAt: 0,                  // game.time when the shift ended
   manual: false,              // true: the frame loop only draws, and tests call tick() themselves
   time: 0,
   cameraMode: 0,
@@ -259,12 +266,16 @@ function tick(dt) {
     props.update(dt, car);
     vehicle.update(dt, car, game.groundY);
     rides.update(dt);
+    // the shift clock stops while the rating card is up
+    if (rides.state !== 'rating') game.shiftLeft = Math.max(0, game.shiftLeft - dt);
+    if (rides.stats.rides >= SHIFT.rides && rides.state !== 'rating') endShift(`${SHIFT.rides} rides done`);
+    else if (game.shiftLeft === 0) endShift("Time's up");
     pi.led(rides.state === 'request' ? 'pulse' : rides.state === 'rating' ? 'on' : 'off');   // the button glows when it has something to do
     hud.setDash(car, vehicle.health);
     hud.setObjective(rides.objective, car);
     hud.drawMaps({ car, route: rides.routePoints, pickup: rides.pickup, dropoff: rides.dropoff, traffic: traffic.cars });
     hud.tick(dt);
-    hud.setClock(`${atmosphere.clock} ${atmosphere.icon}`);
+    hud.setClock(clock(game.shiftLeft));
     audio.setRain(atmosphere.rain);
     audio.setEngine(Math.min(1.4, car.speed / TOP_SPEED), Math.max(0, input.drive), car.boosting);
   }
@@ -303,18 +314,23 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+const clock = seconds => `${Math.floor(Math.ceil(seconds) / 60)}:${String(Math.ceil(seconds) % 60).padStart(2, '0')}`;
+const average = list => list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
+
 /** What the controller's screen shows (controller/meter.py draws it). */
 function meterState() {
   if (game.state === 'menu') return { mode: 'menu' };
   const s = rides.stats, r = rides.request;
-  const ratings = s.ratings, round = (v, step) => +(Math.round(v / step) * step).toFixed(2);
+  const round = (v, step) => +(Math.round(v / step) * step).toFixed(2), rating = average(s.ratings);
   const state = {
-    mode: game.state === 'paused' ? 'paused' : rides.state,
+    mode: game.state === 'paused' || game.state === 'over' ? game.state : rides.state,
     earned: round(s.earned, 0.01),
-    rating: ratings.length ? round(ratings.reduce((a, b) => a + b, 0) / ratings.length, 0.01) : null,
+    rating: rating === null ? null : round(rating, 0.01),
     rides: s.rides,
-    clock: atmosphere.clock,
+    goal: SHIFT.rides,
+    shift: Math.ceil(game.shiftLeft),
   };
+  if (game.state === 'over') return Object.assign(state, { reason: game.overReason });
   if (r) Object.assign(state, { rider: r.rider.name, pickup: r.pickup.name, dropoff: r.dropoff.name, fare: r.fare });
   switch (rides.state) {
     case 'request': state.left = round(Math.max(0, rides.timer / REQUEST_SECONDS), 0.05); break;
@@ -355,7 +371,7 @@ input.onPress('reset', () => {
   game.cameraYaw = 0;
 });
 input.onPress('pause', () => {
-  if (game.state === 'menu') return;
+  if (game.state !== 'playing' && game.state !== 'paused') return;
   game.state = game.state === 'paused' ? 'playing' : 'paused';
   document.getElementById('paused').hidden = game.state !== 'paused';
   if (game.state === 'paused') audio.silenceEngine();
@@ -379,7 +395,40 @@ function goOnline() {
 document.getElementById('go-online').addEventListener('click', goOnline);
 input.onPress('accept', goOnline);
 
+/** The shift is over: freeze the taxi and show what it earned. */
+function endShift(reason) {
+  game.state = 'over';
+  game.overAt = game.time;
+  game.overReason = reason;
+  rides.stop();
+  audio.silenceEngine();
+  document.getElementById('bigmap').hidden = true;
+  pi.led('on');                                 // the green button: play again
+  const s = rides.stats, rating = average(s.ratings);
+  document.getElementById('over-reason').textContent = reason;
+  document.getElementById('over-earned').textContent = (s.earned < 0 ? '−$' : '$') + Math.abs(s.earned).toFixed(2);
+  document.getElementById('over-rating').textContent = rating === null ? '–' : `★ ${rating.toFixed(2)}`;
+  document.getElementById('over-rides').textContent = `${s.rides} / ${SHIFT.rides}`;
+  document.getElementById('over-time').textContent = clock(SHIFT.seconds - game.shiftLeft);
+  document.getElementById('over').hidden = false;
+}
+
+/** Start the next shift from the same corner, with a repaired taxi. */
+function newShift() {
+  if (game.state !== 'over' || game.time - game.overAt < 1.5) return;   // a beat, so a stray press keeps the summary up
+  document.getElementById('over').hidden = true;
+  toStart();
+  game.cameraYaw = car.yaw;
+  vehicle.repair();
+  game.warned = false;
+  game.shiftLeft = SHIFT.seconds;
+  game.state = 'playing';
+  rides.start();
+}
+document.getElementById('play-again').addEventListener('click', newShift);
+input.onPress('accept', newShift);
+
 // Handles for the browser console and for automated checks.
-window.game = { game, car, world, input, scene, camera, renderer, tick, goOnline, pi, meterState, rides, traffic, crowd, props, vehicle, particles, atmosphere, hud, chat, audio };
+window.game = { game, car, world, input, scene, camera, renderer, tick, goOnline, endShift, newShift, pi, meterState, rides, traffic, crowd, props, vehicle, particles, atmosphere, hud, chat, audio };
 
 requestAnimationFrame(frame);

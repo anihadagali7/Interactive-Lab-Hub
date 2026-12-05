@@ -48,11 +48,11 @@ def clock(seconds):
 
 
 def header(d, s, tilt):
-    """Earnings and rating on top, like the game's top-left panel, and which controls are on."""
+    """Earnings, the shift's time left and rides, and which controls are on."""
     d.text((6, 4), money(s.get('earned', 0)), font=font(17), fill=AMBER)
-    rating = s.get('rating')
-    stars = f"★ {rating:.1f}" if rating is not None else '★ –'
-    d.text((W / 2 + 6, 5), stars, font=font(15), fill=AMBER, anchor='mt')
+    left = s.get('shift', 0)
+    d.text((W / 2 + 4, 5), f"{clock(left)} · {s.get('rides', 0)}/{s.get('goal', 3)}", font=font(15, mono=True),
+           fill=RED if left <= 30 else AMBER, anchor='mt')
     d.text((W - 6, 6), 'TILT' if tilt else 'STICK', font=font(13), fill=WHITE if tilt else DIM, anchor='rt')
     d.line((0, 26, W, 26), fill=DIM)
 
@@ -113,7 +113,15 @@ def draw(s, address='', tilt=False, flash=False):
     header(d, s, tilt)
     rider, here, there = s.get('rider', ''), s.get('pickup', ''), s.get('dropoff', '')
 
-    if mode == 'paused':
+    if mode == 'over':
+        img.paste(BG, (0, 0, W, H))
+        centre(d, 6, 'SHIFT OVER', 28, AMBER)
+        centre(d, 40, s.get('reason', ''), 14, DIM, bold=False)
+        centre(d, 60, money(s.get('earned', 0)), 30, GREEN if s.get('earned', 0) >= 0 else RED)
+        rating = s.get('rating')
+        centre(d, 96, (f"★ {rating:.2f}" if rating is not None else '★ –') + f"  ·  {s.get('rides', 0)} rides", 14, WHITE)
+        footer(d, (GREEN, 'play again'))
+    elif mode == 'paused':
         centre(d, 56, 'PAUSED', 34, AMBER)
     elif mode == 'idle':
         centre(d, 44, 'FOR HIRE', 38, AMBER)
@@ -163,16 +171,17 @@ def draw(s, address='', tilt=False, flash=False):
 SAMPLES = {
     'offline': None,
     'menu': {'mode': 'menu'},
-    'idle': {'mode': 'idle', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'clock': '9:05 AM'},
-    'request': {'mode': 'request', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'clock': '9:05 AM', 'rider': 'Mr. Okafor',
+    'idle': {'mode': 'idle', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'shift': 131, 'goal': 3},
+    'request': {'mode': 'request', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'shift': 131, 'goal': 3, 'rider': 'Mr. Okafor',
                 'pickup': 'Pixel Pizza', 'dropoff': 'Union Station', 'fare': 9.2, 'left': 0.6},
-    'toPickup': {'mode': 'toPickup', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'clock': '9:07 AM', 'rider': 'Mr. Okafor',
+    'toPickup': {'mode': 'toPickup', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'shift': 118, 'goal': 3, 'rider': 'Mr. Okafor',
                  'pickup': 'Pixel Pizza', 'seconds': 23},
-    'boarding': {'mode': 'boarding', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'clock': '9:08 AM', 'rider': 'Mr. Okafor'},
-    'inRide': {'mode': 'inRide', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'clock': '9:10 AM', 'rider': 'Mr. Okafor',
+    'boarding': {'mode': 'boarding', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'shift': 104, 'goal': 3, 'rider': 'Mr. Okafor'},
+    'inRide': {'mode': 'inRide', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'shift': 25, 'goal': 3, 'rider': 'Mr. Okafor',
                'dropoff': 'Union Station', 'fare': 9.2, 'seconds': 47, 'par': 80, 'comfort': 0.7},
-    'rating': {'mode': 'rating', 'earned': 20.6, 'rating': 4.6, 'rides': 4, 'clock': '9:12 AM', 'rider': 'Mr. Okafor',
+    'rating': {'mode': 'rating', 'earned': 20.6, 'rating': 4.6, 'rides': 4, 'shift': 12, 'goal': 3, 'rider': 'Mr. Okafor',
                'overall': 4.5, 'pay': 8.2},
+    'over': {'mode': 'over', 'earned': 27.35, 'rating': 4.21, 'rides': 3, 'goal': 3, 'shift': 40, 'reason': '3 rides done'},
 }
 
 if __name__ == '__main__':

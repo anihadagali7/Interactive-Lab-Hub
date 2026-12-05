@@ -45,6 +45,14 @@ node --test
 | Y | Start or stop the rain |
 | C | Show the controls |
 
+## A shift
+
+One game is a shift: it ends after **3 rides or 3 minutes of driving, whichever comes first**
+(`SHIFT` in `src/main.js`). The clock stops while a rating card is up, and runs out mid-ride if it
+must (that ride is lost). The HUD shows the time left and rides as `1 / 3`; the controller's screen
+shows both in its header. The end card shows earnings, average rating, rides and time; Play again
+(or Enter, or green) starts the next shift from the same corner with a repaired taxi.
+
 ## How a ride works
 
 1. A request card appears with the rider, pickup, drop-off and fare. Accept or decline within 14 seconds.

@@ -104,7 +104,7 @@ kbd {
 .controls.compact { margin: 14px 0 18px; font-size: 14px; }
 .logo { font-size: 38px; font-weight: 900; letter-spacing: 0.02em; }
 .logo span { color: var(--taxi); }
-button#go-online {
+button#go-online, button#play-again {
   font: 700 17px inherit; padding: 12px 28px; border: 0; border-radius: 999px; cursor: pointer;
   background: var(--taxi); color: #10161e;
 }

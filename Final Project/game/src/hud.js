@@ -169,7 +169,7 @@ export class Hud {
 
   setStats({ earned, ratings, rides }) {
     $('earned').textContent = (earned < 0 ? '−' : '') + fmtMoney(Math.abs(earned));
-    $('rides').textContent = rides;
+    $('rides').textContent = this.ridesGoal ? `${rides} / ${this.ridesGoal}` : rides;
     const avg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null;
     $('rating').textContent = avg === null ? '★ –' : `★ ${avg.toFixed(2)}`;
   }

@@ -88,10 +88,22 @@ export class Rides {
     input.onPress('decline', () => this.decline(false));
   }
 
+  /** A new shift: stats from zero, first request in a moment. */
   start() {
+    this.stats = { earned: 0, ratings: [], rides: 0, fines: 0 };
     this.state = 'idle';
     this.timer = 2.5;
     this.hud.setStats(this.stats);
+  }
+
+  /** The shift is over: drop any request or ride in progress, and offer no more. */
+  stop() {
+    this.chat.stop();
+    this.clearTrip();
+    this.hud.hideRequest();
+    this.hud.hideRating();
+    this.backToIdle(0);
+    this.state = 'offline';
   }
 
   // ---------------------------------------------------------------- what the HUD and map show
