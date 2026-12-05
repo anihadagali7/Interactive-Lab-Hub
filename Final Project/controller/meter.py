@@ -47,13 +47,13 @@ def clock(seconds):
     return f'{s // 60}:{s % 60:02d}'
 
 
-def header(d, s):
-    """Earnings, rating and rides on top, like the game's top-left panel."""
+def header(d, s, tilt):
+    """Earnings and rating on top, like the game's top-left panel, and which controls are on."""
     d.text((6, 4), money(s.get('earned', 0)), font=font(17), fill=AMBER)
     rating = s.get('rating')
     stars = f"★ {rating:.1f}" if rating is not None else '★ –'
     d.text((W / 2 + 6, 5), stars, font=font(15), fill=AMBER, anchor='mt')
-    d.text((W - 6, 6), s.get('clock', ''), font=font(13, bold=False), fill=DIM, anchor='rt')
+    d.text((W - 6, 6), 'TILT' if tilt else 'STICK', font=font(13), fill=WHITE if tilt else DIM, anchor='rt')
     d.line((0, 26, W, 26), fill=DIM)
 
 
@@ -83,10 +83,10 @@ def stars_row(d, y, rating):
             d._image.paste(AMBER, (int(x - 15), int(y)), star)
 
 
-def draw(s, address='', tilt=False):
+def draw(s, address='', tilt=False, flash=False):
     """@param s the state the game sent, or None when no game is connected
-    @param tilt whether tilt steering is on (red switches it on these screens: menu and idle)"""
-    steering = (RED, 'steer: tilt' if tilt else 'steer: stick')
+    @param tilt whether tilt steering is on rather than the joystick
+    @param flash the controls have just swapped: say so across the whole screen"""
     img = Image.new('RGB', (W, H), BG)
     d = ImageDraw.Draw(img)
 
@@ -102,18 +102,22 @@ def draw(s, address='', tilt=False):
     if mode == 'menu':
         centre(d, 14, 'FIVE STAR', 34, AMBER)
         centre(d, 54, 'TAXI', 34, AMBER)
-        footer(d, (GREEN, 'go online'), steering)
+        footer(d, (GREEN, 'go online'))
         return img
 
-    header(d, s)
+    if flash:
+        img.paste(AMBER, (0, 0, W, H))
+        centre(d, 22, 'TILT!' if tilt else 'STICK!', 54, BG)
+        centre(d, 94, 'roll to steer, tip to drive' if tilt else 'back to the joystick', 15, BG)
+        return img
+    header(d, s, tilt)
     rider, here, there = s.get('rider', ''), s.get('pickup', ''), s.get('dropoff', '')
 
     if mode == 'paused':
         centre(d, 56, 'PAUSED', 34, AMBER)
     elif mode == 'idle':
         centre(d, 44, 'FOR HIRE', 38, AMBER)
-        centre(d, 88, 'waiting for a ride...', 13, DIM, bold=False)
-        footer(d, None, steering)
+        centre(d, 96, 'waiting for a ride...', 13, DIM, bold=False)
     elif mode == 'request':
         d.text((8, 32), 'NEW RIDE', font=font(13), fill=DIM)
         d.text((W - 8, 30), money(s.get('fare', 0)), font=font(20), fill=GREEN, anchor='rt')
@@ -159,7 +163,6 @@ def draw(s, address='', tilt=False):
 SAMPLES = {
     'offline': None,
     'menu': {'mode': 'menu'},
-    'menu-tilt': {'mode': 'menu'},
     'idle': {'mode': 'idle', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'clock': '9:05 AM'},
     'request': {'mode': 'request', 'earned': 12.4, 'rating': 4.62, 'rides': 3, 'clock': '9:05 AM', 'rider': 'Mr. Okafor',
                 'pickup': 'Pixel Pizza', 'dropoff': 'Union Station', 'fare': 9.2, 'left': 0.6},
@@ -174,5 +177,8 @@ SAMPLES = {
 
 if __name__ == '__main__':
     for name, state in SAMPLES.items():
-        draw(state, '10.56.129.250', tilt=name.endswith('-tilt')).save(f'preview-{name}.png')
+        draw(state, '10.56.129.250').save(f'preview-{name}.png')
+    draw(SAMPLES['inRide'], tilt=True).save('preview-inRide-tilt.png')
+    draw(SAMPLES['inRide'], tilt=True, flash=True).save('preview-flash-tilt.png')
+    draw(SAMPLES['inRide'], flash=True).save('preview-flash-stick.png')
     print('wrote', len(SAMPLES), 'previews')

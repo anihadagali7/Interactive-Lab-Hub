@@ -3,9 +3,10 @@
 Reads the Qwiic Joystick, the Qwiic Buttons and the accelerometer about 60 times a second and
 streams them to the game in the laptop's browser as server-sent events.
 
-Tilt steering: press red on the start screen or while for hire to switch between the joystick and
-tilting the whole controller (roll it like a wheel to steer, tip it forward to drive, back to brake).
-Held flat it goes straight and stops. The joystick still overrides when it is moved. The game posts back to light the buttons' LEDs and
+Control switch: while the taxi is out driving, the controller swaps at random between the joystick
+and tilting the whole controller (roll it like a wheel to steer, tip it forward to drive, back to
+brake; held flat it goes straight and stops). Only the mode that is on drives the taxi. Every game
+starts on the joystick. The game posts back to light the buttons' LEDs and
 to show its state on the Mini PiTFT, drawn as a taxi meter by meter.py. Needs the SparkFun Qwiic
 packages, Pillow and adafruit-circuitpython-rgb-display (all in the Lab 4 venv).
 
@@ -23,6 +24,7 @@ Endpoints (CORS open, so a page served from the laptop can use them):
 import json
 import math
 import queue
+import random
 import socket
 import struct
 import sys
@@ -54,7 +56,8 @@ STEER_DEGREES = 35             # roll for full steering
 DRIVE_DEGREES = 25             # pitch for full throttle (or full brake, tipped back)
 TILT_DEAD = 5                  # degrees either way that count as level
 SMOOTH = 0.3                   # share of each new reading kept: lower is steadier but slower
-STICK_OVERRIDE = 0.25          # how far the stick must be pushed to take over from tilt (it rests a little off zero)
+SWITCH_SECONDS = (15, 40)      # the controls swap after a random time in this range of driving
+DRIVING = ('idle', 'request', 'toPickup', 'inRide')   # game modes in which the swap clock runs
 
 
 def tilt_angles(g):
@@ -64,6 +67,28 @@ def tilt_angles(g):
     # at rest the sensor reads 'up', so the side that dips reads negative
     return (math.degrees(math.atan2(-right, math.hypot(forward, up))),
             math.degrees(math.atan2(-forward, math.hypot(right, up))))
+
+
+class Switcher:
+    """When to swap between the joystick and tilt: after a random stretch of driving time. The clock
+    only runs while driving, and the start screen (or no game) puts it back on the joystick."""
+
+    def __init__(self, rng=random):
+        self.rng = rng
+        self.tilt = False
+        self.left = self.rng.uniform(*SWITCH_SECONDS)
+
+    def update(self, mode, dt, can_tilt):
+        """@returns True when the controls have just swapped"""
+        if mode not in DRIVING:
+            if mode in (None, 'menu') and self.tilt:
+                self.tilt, self.left = False, self.rng.uniform(*SWITCH_SECONDS)
+            return False
+        self.left -= dt
+        if self.left > 0 or not can_tilt:
+            return False
+        self.tilt, self.left = not self.tilt, self.rng.uniform(*SWITCH_SECONDS)
+        return True
 
 
 def tilt_axis(degrees, full):
@@ -227,20 +252,12 @@ class Bridge:
         self.axes = {'steer': 0.0, 'drive': 0.0}
         self.i2c = threading.Lock()                     # the LED is set from the web thread
         self.meter, self.meter_at = None, 0             # the game's last state for the screen, and when it came
-        self.tilt, self.g = False, None                 # tilt steering on, smoothed gravity
+        self.switch, self.g = Switcher(), None          # joystick or tilt, smoothed gravity
+        self.switched_at = -10                          # when the controls last swapped, to flash the screen
 
     def game_mode(self):
         """What the game is showing, or None when no game has sent its state lately."""
         return self.meter.get('mode') if self.clients and self.meter and time.monotonic() - self.meter_at < 3 else None
-
-    def toggle_tilt(self):
-        if not self.g:
-            self.send({'notice': 'No tilt sensor found on the controller.'})
-            return
-        self.tilt = not self.tilt
-        print('tilt steering', 'on' if self.tilt else 'off')
-        self.send({'notice': 'Tilt steering: roll the controller to steer, tip it forward to drive. Flat stops.'
-                   if self.tilt else 'Joystick steering.'})
 
     def screen(self):
         """Redraw the screen whenever what it should show changes."""
@@ -257,11 +274,12 @@ class Bridge:
                 ip, ip_at = address(), now
             # the game counts as here while it is connected and has sent its state recently
             state = self.meter if self.game_mode() else None
-            key = json.dumps([state, ip, self.tilt])
+            flash = now - self.switched_at < 1.5
+            key = json.dumps([state, ip, self.switch.tilt, flash])
             if key != shown:
                 shown = key
                 try:
-                    screen.show(meter.draw(state, ip, self.tilt))
+                    screen.show(meter.draw(state, ip, self.switch.tilt, flash))
                 except OSError as e:
                     print('screen failed:', e, file=sys.stderr)
             time.sleep(0.1)
@@ -288,7 +306,7 @@ class Bridge:
     def run(self):
         self.find_hardware()
         roles = [AcceptButton(), DeclineButton()] if self.hw.second else [OneButton()]
-        nitro, red = False, False
+        nitro, last = False, time.monotonic()
         while True:
             start = time.monotonic()
             try:
@@ -301,18 +319,15 @@ class Bridge:
                 continue
             if g:
                 self.g = g if self.g is None else tuple(a + SMOOTH * (b - a) for a, b in zip(self.g, g))
-            # red has no job on the start screen or while for hire, so there it switches tilt steering
-            if len(pressed) > 1 and pressed[1] != red:
-                red = pressed[1]
-                if red and self.game_mode() in ('menu', 'idle'):
-                    self.toggle_tilt()
-            if self.tilt and self.g:
+            if self.switch.update(self.game_mode(), start - last, self.g is not None):
+                self.switched_at = start
+                print('controls:', 'tilt' if self.switch.tilt else 'joystick')
+                self.send({'notice': 'TILT! Roll the controller to steer, tip it forward to drive.'
+                           if self.switch.tilt else 'STICK! Back to the joystick.'})
+            last = start
+            if self.switch.tilt and self.g:               # only the mode that is on drives the taxi
                 roll, pitch = tilt_angles(self.g)
-                # the stick wins when it is clearly pushed, so it can still drive or steer on its own
-                if abs(steer) < STICK_OVERRIDE:
-                    steer = tilt_axis(roll, STEER_DEGREES)
-                if abs(drive) < STICK_OVERRIDE:
-                    drive = tilt_axis(pitch, DRIVE_DEGREES)
+                steer, drive = tilt_axis(roll, STEER_DEGREES), tilt_axis(pitch, DRIVE_DEGREES)
             if abs(steer - self.axes['steer']) > 0.01 or abs(drive - self.axes['drive']) > 0.01:
                 self.axes = {'steer': steer, 'drive': drive}
                 self.send({'axis': self.axes})

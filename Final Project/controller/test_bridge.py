@@ -1,7 +1,7 @@
 """Checks for the bridge's pure parts. Runs anywhere: python3 -m unittest test_bridge"""
 import unittest
 
-from bridge import HOLD, STEER_DEGREES, TILT_DEAD, TILT_FORWARD, AcceptButton, DeclineButton, OneButton, tilt_angles, tilt_axis, to_axis
+from bridge import HOLD, STEER_DEGREES, SWITCH_SECONDS, Switcher, TILT_DEAD, TILT_FORWARD, AcceptButton, DeclineButton, OneButton, tilt_angles, tilt_axis, to_axis
 
 
 class AxisTest(unittest.TestCase):
@@ -69,6 +69,29 @@ class TiltTest(unittest.TestCase):
         self.assertEqual(tilt_axis(TILT_DEAD - 1, STEER_DEGREES), 0)
         self.assertEqual(tilt_axis(-STEER_DEGREES - 10, STEER_DEGREES), -1)
         self.assertAlmostEqual(tilt_axis((STEER_DEGREES + TILT_DEAD) / 2, STEER_DEGREES), 0.5)
+
+
+class SwitcherTest(unittest.TestCase):
+    def test_swaps_after_driving_time_only(self):
+        s = Switcher()
+        self.assertFalse(s.tilt, 'starts on the joystick')
+        self.assertFalse(s.update('boarding', 100, True), 'the clock stops while not driving')
+        self.assertFalse(s.update('inRide', SWITCH_SECONDS[0] - 1, True))
+        self.assertTrue(s.update('inRide', SWITCH_SECONDS[1], True))
+        self.assertTrue(s.tilt)
+        self.assertTrue(s.update('idle', SWITCH_SECONDS[1], True))
+        self.assertFalse(s.tilt, 'and back again')
+
+    def test_no_tilt_sensor_stays_on_joystick(self):
+        s = Switcher()
+        self.assertFalse(s.update('inRide', 1000, False))
+        self.assertFalse(s.tilt)
+
+    def test_start_screen_resets_to_joystick(self):
+        s = Switcher()
+        s.update('inRide', 1000, True)
+        s.update('menu', 0.1, True)
+        self.assertFalse(s.tilt)
 
 
 if __name__ == '__main__':

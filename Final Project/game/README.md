@@ -155,12 +155,16 @@ screen, and if the Pi drops out the taxi lets go of the controls and the game ke
 |---|---|---|
 | Qwiic Joystick | 0x20 | Steer and drive. Click for nitro. |
 | Green Qwiic Button | 0x6F | Accept a ride, continue past the rating card. Its LED pulses while a request waits and stays lit on the rating card. |
-| Red Qwiic Button | 0x5B | Decline a request. Hold it for a second to cancel a ride. Its LED pulses while a request waits. On the start screen and while for hire, switch between joystick and tilt steering. |
+| Red Qwiic Button | 0x5B | Decline a request. Hold it for a second to cancel a ride. Its LED pulses while a request waits. |
 | Accelerometer (LSM6DS3 family) | 0x6A | Tilt steering: roll the controller like a wheel to steer, tip it forward to drive and back to brake. |
 
-**Tilt steering.** Press red on the start screen or while FOR HIRE; the controller's screen shows
-`steer: tilt` or `steer: stick`. Held flat, the taxi goes straight and stops (the accelerometer has
-to sit level in the case), and the joystick still takes over whenever it is pushed. If tilting goes the wrong way, run
+**The control switch.** While the taxi is out driving, the controls swap at random, every 15 to 40
+seconds of driving (`SWITCH_SECONDS` in `bridge.py`), between the joystick and tilting the whole
+controller. Only the mode that is on drives the taxi. Each swap flashes TILT! or STICK! across the
+controller's screen and in the game; the screen's top right always says which is on. The clock
+stops while a rider gets in or out, on the rating card and when paused, and every game starts on the
+joystick. In tilt, held flat the taxi goes straight and stops (the accelerometer has to sit level in
+the case). If tilting goes the wrong way, run
 `bridge.py --test` (roll should rise tipping the right side down, pitch tipping the far edge down) and
 change `TILT_RIGHT` / `TILT_FORWARD` in `bridge.py`; `STEER_DEGREES` and `DRIVE_DEGREES` set how far
 to tilt for full lock and full throttle.
