@@ -158,3 +158,5 @@ button#go-online, button#play-again, button#tut-go {
 .tutorial .dropoff { color: var(--dropoff); }
 .tutorial .breakdown { width: 380px; }
 #tut-dots { margin-top: 14px; letter-spacing: 6px; color: var(--taxi); }
+
+#quit { top: 150px; left: 50%; transform: translateX(-50%); width: 300px; text-align: center; font-weight: 600; }

@@ -58,6 +58,10 @@
   </div>
 
   <div id="toast" hidden></div>
+  <div class="card" id="quit" hidden>
+    <div>Keep holding <i class="btn green"></i> to end the shift</div>
+    <div class="timer"><div id="quit-timer"></div></div>
+  </div>
 
   <div id="minimap-wrap">
     <canvas id="minimap" width="440" height="440"></canvas>
@@ -149,6 +153,7 @@
       <h2>Drive</h2>
       <p>Push the joystick to drive and steer. Pull it back to brake and reverse.</p>
       <p>Click the stick down for a <b>nitro</b> boost.</p>
+      <p>To stop early, hold <i class="btn green"></i> for 3 seconds to end the shift.</p>
     </section>
     <section class="page warn">
       <div class="tut-icon">⚠️</div>

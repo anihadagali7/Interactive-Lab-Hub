@@ -234,6 +234,11 @@ export class Hud {
     });
     $('chat-timer-wrap').hidden = !replies.length;
   }
+  /** Progress towards ending the shift by holding green, 0 hides it. */
+  setQuit(fraction) {
+    $('quit').hidden = fraction <= 0;
+    $('quit-timer').style.transform = `scaleX(${fraction})`;
+  }
   /** Which control steers, in the top-right corner. mode: 'stick', 'tilt', or null to hide it. */
   setSteering(mode) {
     $('steering').hidden = !mode;

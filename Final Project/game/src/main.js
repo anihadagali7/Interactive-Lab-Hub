@@ -93,11 +93,13 @@ traffic.onHonk = other => audio.honk(1 - Math.hypot(other.x - car.x, other.z - c
 
 // A shift (one game) ends after this many rides or this much driving, whichever comes first.
 const SHIFT = { rides: 3, seconds: 180 };
+const QUIT_HOLD = 3;          // seconds of holding green that end a shift early
 hud.ridesGoal = SHIFT.rides;
 
 const game = {
   state: 'menu',              // menu | playing | paused | over (the end-of-shift summary)
   shiftLeft: SHIFT.seconds,   // driving seconds left in this shift
+  quitHold: 0,                // seconds green has been held, towards ending the shift early
   overAt: 0,                  // game.time when the shift ended
   manual: false,              // true: the frame loop only draws, and tests call tick() themselves
   time: 0,
@@ -268,8 +270,12 @@ function tick(dt) {
     rides.update(dt);
     // the shift clock stops while the rating card is up
     if (rides.state !== 'rating') game.shiftLeft = Math.max(0, game.shiftLeft - dt);
+    // green's job is a tap, so a long hold of it is free: it ends the shift early
+    game.quitHold = input.isDown('accept') ? game.quitHold + dt : 0;
+    hud.setQuit(game.quitHold > 0.6 ? Math.min(1, game.quitHold / QUIT_HOLD) : 0);
     if (rides.stats.rides >= SHIFT.rides && rides.state !== 'rating') endShift(`${SHIFT.rides} rides done`);
     else if (game.shiftLeft === 0) endShift("Time's up");
+    else if (game.quitHold >= QUIT_HOLD) endShift('Ended early');
     pi.led(rides.state === 'request' ? 'pulse' : rides.state === 'rating' ? 'on' : 'off');   // the button glows when it has something to do
     hud.setDash(car, vehicle.health);
     hud.setObjective(rides.objective, car);
@@ -435,6 +441,8 @@ function endShift(reason) {
   game.state = 'over';
   game.overAt = game.time;
   game.overReason = reason;
+  game.quitHold = 0;
+  hud.setQuit(0);
   rides.stop();
   audio.silenceEngine();
   document.getElementById('bigmap').hidden = true;

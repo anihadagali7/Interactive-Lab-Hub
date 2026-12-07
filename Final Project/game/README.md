@@ -31,7 +31,8 @@ The controller is the main way to play; the screen only shows its buttons.
 New players get a tutorial: Start on the title screen opens eight short pages (the shift, taking a
 ride, driving, the control swap, fines and traffic laws, talking to riders, the rating, go online).
 Green steps forward, red back. At the end of a shift, green plays again and red goes back to the
-title screen and tutorial for the next person.
+title screen and tutorial for the next person. To end a shift early, hold green for 3 seconds (a bar fills
+after the first half second); the summary then offers the same two choices.
 
 | Controller | Action |
 |---|---|
