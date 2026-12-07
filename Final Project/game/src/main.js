@@ -367,7 +367,15 @@ const pi = connectPi(input, text => hud.toast(text, 2.5), m => chat.heard(m), mo
 chat.pi = pi;
 // Sound may only start after a click or key on the page. If the Pi's button started the game,
 // the sound waits for the first one.
-for (const kind of ['pointerdown', 'keydown']) window.addEventListener(kind, () => audio.ctx?.resume(), { capture: true });
+// iPad Safari only counts the end of a touch (or a click), not its start. Each one creates the sound
+// if it is not there yet and wakes it.
+const wakeSound = () => {
+  audio.start();
+  audio.ctx?.resume();
+  if (audio.ctx) document.getElementById('tap-sound').hidden = true;
+};
+for (const kind of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(kind, wakeSound, { capture: true });
+document.getElementById('tap-sound').hidden = !matchMedia('(pointer: coarse)').matches;   // touch screens only
 input.onPress('camera', () => { game.cameraMode = (game.cameraMode + 1) % CAMERAS.length; });
 input.onPress('reset', () => {
   if (game.state !== 'playing') return;

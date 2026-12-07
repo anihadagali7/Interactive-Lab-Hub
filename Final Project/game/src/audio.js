@@ -19,6 +19,7 @@ export class Audio {
     if (this.ctx) return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';   // iPad: play even in silent mode
     const ctx = this.ctx = new Ctx();
     this.master = ctx.createGain();
     this.master.gain.value = 0.5;
