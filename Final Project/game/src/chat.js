@@ -1,10 +1,11 @@
 // Rider conversations. The rider says a line and the driver answers. Each answer carries a score
 // from 1 (rude) to 5 (kind), and the scores feed the conversation part of the rating.
 //
-// With the Raspberry Pi controller's voice (controller/voice.py): the rider speaks in the earbuds,
-// the Pi listens for the driver's spoken answer, and Qwen scores it and writes the rider's comeback.
-// Without it, or as a backup, the driver picks one of two written replies with the green or red
-// button (or 1 / 2), drawn at random from that line's three (kind, neutral, rude).
+// With the Raspberry Pi controller's voice (controller/voice.py) it is voice first: the rider speaks
+// in the earbuds, the Pi listens for the driver's spoken answer, and Qwen scores it and writes the
+// rider's comeback. Only if the Pi hears nothing do two written replies appear as a fallback, to pick
+// with the green or red button (or 1 / 2). Without the voice the written replies show straight away.
+// They are drawn at random from that line's three (kind, neutral, rude).
 // react() is how the game tells the rider what the driver just did (ran a red light, crashed...).
 
 const REPLY_SECONDS = 9;
@@ -12,6 +13,7 @@ const FIRST_LINE_AFTER = 2.5;
 const GAP_BETWEEN_LINES = 7;
 const IGNORED_SCORE = 2;          // saying nothing is worse than a neutral reply
 const VOICE_REPLY_SECONDS = 25;   // with the voice the Pi decides when the driver said nothing; this is a backstop
+const FALLBACK_SECONDS = 8;       // to pick a written reply once the Pi heard nothing
 
 // Each prompt: what the rider says, then [reply, score, rider's reaction] for kind / neutral / rude.
 export const RIDERS = [
@@ -179,14 +181,25 @@ export class Chat {
 
   /** Messages from the Pi's voice: {ready}, then for each question {state} and finally {heard, score, reaction}. */
   heard(m) {
-    if ('ready' in m) this.voiceReady = m.ready;
-    if (m.id !== this.askId || !this.options) return;     // an answer to a question that is already closed
+    if ('ready' in m) {
+      this.voiceReady = m.ready;
+      if (!m.ready && this.options && !this.fallback) this.showFallback();   // the controller dropped mid-question
+    }
+    if (m.id !== this.askId || !this.options || this.fallback) return;     // an answer to a question that is already closed
     if (m.state === 'listening') this.hud.setVoice('🎤 Listening... answer out loud');
     else if (m.state === 'thinking') this.hud.setVoice(`You: "${m.heard}"`);
     else if ('heard' in m) {
-      if (!m.heard) this.finish(IGNORED_SCORE, pick(REACTIONS.silence));
+      if (!m.heard) this.showFallback();
       else this.finish(Math.min(5, Math.max(1, Math.round(m.score) || 3)), m.reaction || 'Hm.');
     }
+  }
+
+  /** The Pi heard nothing: offer the written replies on the buttons. */
+  showFallback() {
+    this.fallback = true;
+    this.replyTime = this.replyLeft = FALLBACK_SECONDS;
+    this.hud.setReplies(this.options.map(o => o[0]));
+    this.hud.setVoice("Didn't catch that. Pick a reply:");
   }
 
   /** cut: stop whatever the Pi is saying or listening for first */
@@ -201,7 +214,9 @@ export class Chat {
     if (this.options) {
       this.replyLeft -= dt;
       this.hud.setReplyTimer(Math.max(0, this.replyLeft / this.replyTime));
-      if (this.replyLeft <= 0) this.finish(IGNORED_SCORE, pick(REACTIONS.silence));
+      if (this.replyLeft > 0) return;
+      if (this.fallback) this.finish(IGNORED_SCORE, pick(REACTIONS.silence));
+      else this.showFallback();                       // the voice never answered: a backstop
       return;
     }
     this.wait -= dt;
@@ -211,9 +226,10 @@ export class Chat {
   ask([line, replies]) {
     this.options = shuffled(replies).slice(0, 2);     // two buttons, so two of the three
     this.replyTime = this.replyLeft = this.voice ? VOICE_REPLY_SECONDS : REPLY_SECONDS;
+    this.fallback = !this.voice;                      // the written replies are on show
     this.hud.showChat(this.rider, line);
-    this.hud.setReplies(this.options.map(o => o[0]));
-    this.hud.setVoice(this.voice ? 'Answer out loud, or pick a reply' : '');
+    this.hud.setReplies(this.fallback ? this.options.map(o => o[0]) : []);
+    this.hud.setVoice(this.fallback ? '' : '🎤 Answer out loud');
     if (this.voice) {
       const { voice, pace, name, persona } = this.rider;
       // the scripted replies go along as examples, so Qwen knows what kind, neutral and rude look like
@@ -223,7 +239,7 @@ export class Chat {
   }
 
   reply(index) {
-    if (!this.options || !this.options[index]) return;
+    if (!this.options || !this.fallback || !this.options[index]) return;   // no picking replies nobody can see
     const [, score, reaction] = this.options[index];
     this.finish(score, reaction, true);               // a button beats the voice: stop listening
   }

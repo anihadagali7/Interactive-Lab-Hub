@@ -77,7 +77,7 @@ shows both in its header. The end card shows earnings, average rating, rides and
 2. Follow the green route on the minimap to the pickup and stop in the glowing ring.
 3. The rider walks to the rear door on the kerb side, opens it, sits down and shuts it (about three
    seconds; getting out is the same in reverse). Then they start talking. Answer out loud through the
-   earbuds' mic, or pick one of the two written replies with green or red (1 or 2), before the timer runs out.
+   earbuds' mic. If the Pi hears nothing, two written replies appear: pick one with green or red (1 or 2).
 4. Follow the pink route to the drop-off and stop in the ring.
 5. The rider rates the trip and you are paid.
 
@@ -238,10 +238,11 @@ the Pi's default mic and speaker, riders talk. `controller/voice.py`, run by the
    with their scores as worked examples first: from a bare description the model scored badly.
 5. A second Qwen call writes the rider's comeback in character, in the mood the score gives.
 
-From the end of the driver's sentence to the comeback takes 3 to 4 s. The chat card shows
-"Listening..." and then what was heard. The written replies stay on the buttons as a backup:
-pressing one cuts the voice off. Without the Pi, or before its models load (about 30 s after it
-starts), the game falls back to the written replies alone. Every other rider line (comments on
+From the end of the driver's sentence to the comeback takes 3 to 4 s. It is voice first: the chat
+card shows only "Answer out loud", then "Listening..." and what was heard. If the Pi hears nothing
+(6 s of quiet, or speech Whisper cannot make out), or the controller drops, two written replies
+appear on green and red with 8 s to pick one. Without the Pi, or before its models load (about
+30 s after it starts), the written replies show straight away. Every other rider line (comments on
 the driving, comebacks) is spoken through `/say` too.
 
 `Chat` keeps four methods for the rest of the game:
