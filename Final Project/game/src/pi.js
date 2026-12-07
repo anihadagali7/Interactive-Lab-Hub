@@ -6,19 +6,21 @@
 const PORT = 8765;
 
 /**
- * @param input   the input module: every message from the Pi becomes input.axis / input.button
- * @param notify  (text) => void, for "controller connected" messages
- * @returns {led(state), meter(state)}: light the controller's buttons ('pulse', 'on' or 'off'), and
- *   show the game's state on its screen (a plain object, see controller/meter.py). No-ops with no Pi.
+ * @param input    the input module: every message from the Pi becomes input.axis / input.button
+ * @param notify   (text) => void, for "controller connected" messages
+ * @param onVoice  (message) => void, for the rider voice: {ready}, or {id, state} / {id, heard, score, reaction}
+ * @returns {led(state), meter(state), say, ask, hush}: light the controller's buttons ('pulse', 'on'
+ *   or 'off'), show the game's state on its screen (a plain object, see controller/meter.py), and
+ *   speak for the rider in the earbuds (see controller/voice.py). No-ops with no Pi.
  */
-export function connectPi(input, notify) {
+export function connectPi(input, notify, onVoice = () => {}) {
   let host = new URLSearchParams(location.search).get('pi');
   try {
     if (host === 'off') { localStorage.removeItem('pi'); host = null; }
     else if (host) localStorage.setItem('pi', host);
     else host = localStorage.getItem('pi');
   } catch { /* storage blocked: use the URL only */ }
-  if (!host) return { led() {}, meter() {} };
+  if (!host) return { led() {}, meter() {}, say() {}, ask() {}, hush() {} };
 
   const base = `http://${host.includes(':') ? host : `${host}:${PORT}`}`;
   const held = new Set();
@@ -38,11 +40,13 @@ export function connectPi(input, notify) {
     input.axis('steer', 0); input.axis('drive', 0);
     for (const name of held) input.button(name, false);
     held.clear();
+    onVoice({ ready: false });
     notify('Controller disconnected. Reconnecting...');
   };
   events.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.notice) notify(m.notice);
+    if (m.voice) onVoice(m.voice);
     if (m.axis) for (const [name, value] of Object.entries(m.axis)) input.axis(name, value);
     if (m.button) {
       if (m.down) held.add(m.button); else held.delete(m.button);
@@ -52,7 +56,14 @@ export function connectPi(input, notify) {
 
   // text/plain keeps this a simple request, so the browser sends it without a preflight
   const send = state => fetch(`${base}/led`, { method: 'POST', body: state }).catch(() => {});
+  const post = (path, body) => connected && fetch(`${base}${path}`, { method: 'POST', body: JSON.stringify(body) }).catch(() => {});
   return {
+    /** Speak a rider's line. voice: {voice: 'f'|'m', pace, cut}; cut stops what is under way first. */
+    say: (text, voice) => post('/say', { text, ...voice }),
+    /** Speak a question, then listen for the driver's answer; the result comes back through onVoice. */
+    ask: (id, text, voice, rider) => post('/ask', { id, text, ...voice, ...rider }),
+    /** Stop talking and listening right away. */
+    hush: () => post('/hush', {}),
     led(state) {
       if (state === lastLed) return;
       lastLed = state;

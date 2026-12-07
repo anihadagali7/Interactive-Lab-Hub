@@ -70,7 +70,8 @@ shows both in its header. The end card shows earnings, average rating, rides and
 1. A request card appears with the rider, pickup, drop-off and fare. Accept or decline within 14 seconds.
 2. Follow the green route on the minimap to the pickup and stop in the glowing ring.
 3. The rider walks to the rear door on the kerb side, opens it, sits down and shuts it (about three
-   seconds; getting out is the same in reverse). Then they start talking. Pick a reply with 1, 2 or 3 before the timer runs out.
+   seconds; getting out is the same in reverse). Then they start talking. Answer out loud through the
+   earbuds' mic, or pick one of the two written replies with green or red (1 or 2), before the timer runs out.
 4. Follow the pink route to the drop-off and stop in the ring.
 5. The rider rates the trip and you are paid.
 
@@ -140,7 +141,7 @@ All the numbers are in `src/scoring.js` and `src/props.js`.
 | `src/effects.js` | Particles, skid marks, falling debris |
 | `src/weather.js` | Time of day and rain |
 | `src/rides.js` | The ride flow, incident tallies, fines |
-| `src/chat.js` | Rider conversations (scripted stand-in for voice) |
+| `src/chat.js` | Rider conversations: spoken through the Pi, or written replies on the buttons |
 | `src/scoring.js` | Ratings, fares, fines, repair costs |
 | `src/hud.js` | HUD panels, minimap, city map |
 | `src/audio.js` | All sound, synthesised in the browser |
@@ -218,9 +219,24 @@ input.button('accept', true)  // then false on release. Names: accept, decline, 
                               // handbrake, horn, reply1, reply2, reply3, map, camera, time, weather
 ```
 
-**Voice.** `src/chat.js` is a scripted stand-in: the rider says a line and you pick a reply with
-1, 2 or 3. The voice version (microphone, Qwen, Piper) replaces the `Chat` class and keeps its
-four methods:
+**Voice.** With the controller connected and wired earbuds (USB-C EarPods on a USB-A adapter) as
+the Pi's default mic and speaker, riders talk. `controller/voice.py`, run by the bridge:
+
+1. The game posts the rider's question to `/ask`. Piper says it in the earbuds, in one of two voices
+   (`en_US-lessac-medium` for women, `en_US-ryan-medium` for men) at the rider's own pace.
+2. The Pi listens until the driver stops talking (0.9 s of quiet), or gives up after 6 s of silence.
+3. faster-whisper (`tiny.en`) writes the answer down.
+4. Qwen (`qwen3.5:0.8b` in Ollama) scores it 1 to 5. It is shown that line's three scripted replies
+   with their scores as worked examples first: from a bare description the model scored badly.
+5. A second Qwen call writes the rider's comeback in character, in the mood the score gives.
+
+From the end of the driver's sentence to the comeback takes 3 to 4 s. The chat card shows
+"Listening..." and then what was heard. The written replies stay on the buttons as a backup:
+pressing one cuts the voice off. Without the Pi, or before its models load (about 30 s after it
+starts), the game falls back to the written replies alone. Every other rider line (comments on
+the driving, comebacks) is spoken through `/say` too.
+
+`Chat` keeps four methods for the rest of the game:
 
 | Method | When the game calls it |
 |---|---|
@@ -229,14 +245,17 @@ four methods:
 | `react(kind)` | The driver did something: `crash`, `bump`, `redLight`, `wrongSide`, `sidewalk`, `skid`, `pedestrianHit`, `pedestrianScare`, `prop`, `nitro` |
 | `stop()` | The trip ends. Returns the list of reply scores, each 1 to 5 |
 
-`react()` is how the game tells the rider what just happened, so Qwen can comment on it.
+Setting up the Pi for the voice: in the Lab 4 venv, `pip install "faster-whisper~=1.2" "piper-tts~=1.8"`,
+then in `~/taxi-controller/voices` run `python -m piper.download_voices en_US-lessac-medium en_US-ryan-medium --data-dir .`,
+and `ollama pull qwen3.5:0.8b`. Power the Pi from a proper 5 V supply: on a laptop's USB port it
+lost power while loading the models, and the files it had just written came back empty.
 
 Browsers only start audio after a click or key press, so the first "Go online" has to come from
 one of those, not from a network message.
 
 ## Not done yet
 
-- Voice, as above. The rotary encoder, proximity sensor, microphone and speaker are not connected.
+- The rotary encoder and proximity sensor are not connected.
 - The rotary encoder as a radio dial. There is no radio yet.
 - The servo star gauge and the proximity sensor. Neither is connected.
 - Roads are a square grid: no curves, hills or bridges.

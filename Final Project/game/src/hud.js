@@ -234,6 +234,7 @@ export class Hud {
     });
     $('chat-timer-wrap').hidden = !replies.length;
   }
+  setVoice(text) { $('chat-voice').textContent = text; $('chat-voice').hidden = !text; }
   setReplyTimer(fraction) { $('chat-timer').style.transform = `scaleX(${fraction})`; }
   hideChat() { $('chat').hidden = true; }
 

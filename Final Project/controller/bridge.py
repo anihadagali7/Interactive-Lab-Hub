@@ -18,8 +18,14 @@ Endpoints (CORS open, so a page served from the laptop can use them):
                    {"axis": {"steer": -1..1, "drive": -1..1}}   +steer = right, +drive = forward
                    {"button": name, "down": true|false}
                    {"notice": text}                             a message for the player
+                   {"voice": {...}}                             the rider voice, see voice.py and /ask
     POST /led      body "pulse", "on" or "off"
     POST /meter    body JSON: what the controller's screen shows (see meter.py's SAMPLES)
+    POST /say      body JSON {text, voice: "f"|"m", pace, cut}: the rider says a line in the earbuds
+    POST /ask      body JSON {id, text, voice, pace, name, persona, examples: [[reply, score, reaction]]}:
+                   say a question, listen for the
+                   driver's answer, then send {"voice": {id, heard, score 1..5, reaction}}
+    POST /hush     stop talking and listening
 """
 import json
 import math
@@ -254,6 +260,7 @@ class Bridge:
         self.meter, self.meter_at = None, 0             # the game's last state for the screen, and when it came
         self.switch, self.g = Switcher(), None          # joystick or tilt, smoothed gravity
         self.switched_at = -10                          # when the controls last swapped, to flash the screen
+        self.voice = None                               # voice.Voice, when the speech packages are there
 
     def game_mode(self):
         """What the game is showing, or None when no game has sent its state lately."""
@@ -364,6 +371,8 @@ def make_handler(bridge):
             self.end_headers()
             q = queue.Queue()
             q.put(json.dumps({'axis': bridge.axes}))
+            if bridge.voice and bridge.voice.ready:
+                q.put(json.dumps({'voice': {'ready': True}}))
             with bridge.lock:
                 bridge.clients.append(q)
             print('game connected from', self.client_address[0])
@@ -382,6 +391,27 @@ def make_handler(bridge):
                 print('game disconnected')
 
         def do_POST(self):
+            if self.path in ('/say', '/ask', '/hush'):
+                try:
+                    body = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length', 0)), 2048)) or b'{}')
+                    if not bridge.voice:
+                        raise LookupError
+                    if self.path == '/hush':
+                        bridge.voice.hush()
+                    else:
+                        keys = ('text', 'voice', 'pace', 'cut') if self.path == '/say' else ('id', 'text', 'voice', 'pace', 'name', 'persona', 'examples')
+                        args = {k: body[k] for k in keys if k in body}
+                        if not isinstance(args.get('text'), str):
+                            raise ValueError
+                        (bridge.voice.say if self.path == '/say' else bridge.voice.ask)(**args)
+                    self.send_response(204)
+                except LookupError:
+                    self.send_response(503)                 # no voice on this controller
+                except (ValueError, TypeError):
+                    self.send_response(400)
+                self.cors()
+                self.end_headers()
+                return
             if self.path == '/meter':
                 try:
                     bridge.meter = json.loads(self.rfile.read(min(int(self.headers.get('Content-Length', 0)), 4096)))
@@ -430,6 +460,9 @@ if __name__ == '__main__':
     bridge = Bridge(None)
     threading.Thread(target=bridge.run, daemon=True).start()
     threading.Thread(target=bridge.screen, daemon=True).start()
+    from voice import Voice
+    bridge.voice = Voice(bridge.send)
+    threading.Thread(target=bridge.voice.run, daemon=True).start()   # loads the speech models, then speaks
     server = ThreadingHTTPServer(('0.0.0.0', PORT), make_handler(bridge))
     server.daemon_threads = True
     print(f'Controller bridge on port {PORT}.')

@@ -77,6 +77,7 @@ kbd {
 #chat-text { font-size: 16px; line-height: 1.35; padding-top: 4px; }
 #chat-replies { display: grid; gap: 6px; margin-top: 10px; }
 #chat-replies div { background: rgba(255, 255, 255, 0.07); border-radius: 8px; padding: 6px 8px; font-size: 14px; }
+#chat-voice { margin-top: 8px; font-size: 13px; font-style: italic; opacity: 0.8; }
 
 #toast {
   position: absolute; top: 96px; left: 50%; transform: translateX(-50%);

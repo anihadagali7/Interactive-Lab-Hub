@@ -1,21 +1,23 @@
-// Rider conversations. Today this is a scripted stand-in: the rider says a line and the
-// driver picks one of two replies with the controller's green or red button (or 1 / 2), drawn
-// at random from that line's three (kind, neutral, rude). Each reply carries a score from
-// 1 (rude) to 5 (kind), and the scores feed the conversation part of the rating.
+// Rider conversations. The rider says a line and the driver answers. Each answer carries a score
+// from 1 (rude) to 5 (kind), and the scores feed the conversation part of the rating.
 //
-// The voice version (microphone -> Qwen -> Piper on the Pi) replaces this class and keeps
-// the same four methods: start(rider), update(dt), react(kind), stop() -> scores.
+// With the Raspberry Pi controller's voice (controller/voice.py): the rider speaks in the earbuds,
+// the Pi listens for the driver's spoken answer, and Qwen scores it and writes the rider's comeback.
+// Without it, or as a backup, the driver picks one of two written replies with the green or red
+// button (or 1 / 2), drawn at random from that line's three (kind, neutral, rude).
 // react() is how the game tells the rider what the driver just did (ran a red light, crashed...).
 
 const REPLY_SECONDS = 9;
 const FIRST_LINE_AFTER = 2.5;
 const GAP_BETWEEN_LINES = 7;
 const IGNORED_SCORE = 2;          // saying nothing is worse than a neutral reply
+const VOICE_REPLY_SECONDS = 25;   // with the voice the Pi decides when the driver said nothing; this is a backstop
 
 // Each prompt: what the rider says, then [reply, score, rider's reaction] for kind / neutral / rude.
 export const RIDERS = [
   {
     name: 'Maya', color: '#e5484d', shirt: 0xe5484d, rating: 4.9,
+    voice: 'f', pace: 0.95, persona: 'a stressed university student running late for an exam',
     prompts: [
       ["Hey! Thanks for coming so fast. I'm so late for my exam.", [
         ["No stress, I'll get you there. What's the exam on?", 5, 'Organic chem. Pray for me.'],
@@ -33,6 +35,7 @@ export const RIDERS = [
   },
   {
     name: 'Mr. Okafor', color: '#3e63dd', shirt: 0x2b3a67, rating: 4.6,
+    voice: 'm', pace: 0.95, persona: 'a busy, formal businessman on the way to a board meeting',
     prompts: [
       ["Morning. I have a board meeting, so let's keep it moving.", [
         ['Understood. Quickest route, coming up.', 5, 'Good. I like efficiency.'],
@@ -50,6 +53,7 @@ export const RIDERS = [
   },
   {
     name: 'Rosa', color: '#d6409f', shirt: 0xc86fa9, rating: 5.0,
+    voice: 'f', pace: 1.2, persona: 'a sweet, chatty grandmother',
     prompts: [
       ['Hello dear! Would you take me nice and gently?', [
         ['Of course. Smooth as butter.', 5, "Oh, you're a sweetheart."],
@@ -67,6 +71,7 @@ export const RIDERS = [
   },
   {
     name: 'Dex', color: '#f76b15', shirt: 0xf76b15, rating: 4.7,
+    voice: 'm', pace: 0.9, persona: 'an excited tourist visiting the city for the first time',
     prompts: [
       ['First time in the city! What should I see?', [
         ['Central Park, then a slice at Pixel Pizza. Trust me.', 5, 'Writing that down!'],
@@ -84,6 +89,7 @@ export const RIDERS = [
   },
   {
     name: 'Priya', color: '#30a46c', shirt: 0x4fb39a, rating: 4.8,
+    voice: 'f', pace: 1.1, persona: 'a tired nurse going home after a long night shift',
     prompts: [
       ["Long night shift. Mind if it's a quiet ride?", [
         ["Not at all. Rest up, I've got you.", 5, 'Thank you. Really.'],
@@ -101,6 +107,7 @@ export const RIDERS = [
   },
   {
     name: 'Leo', color: '#8e4ec6', shirt: 0x8e4ec6, rating: 4.5,
+    voice: 'm', pace: 1.0, persona: 'an upbeat sports fan heading to a big game',
     prompts: [
       ['Big game today! You following the City Comets?', [
         ["Of course! Think they'll win it?", 5, 'By ten points, easy!'],
@@ -148,6 +155,9 @@ export class Chat {
   constructor(hud, input, audio) {
     this.hud = hud; this.audio = audio;
     this.rider = null;
+    this.pi = null;                // the controller, once connected: say / ask / hush
+    this.voiceReady = false;       // the Pi has its speech models loaded
+    this.askId = 0;
     for (const n of [1, 2]) input.onPress(`reply${n}`, () => this.reply(n - 1));
     // during a ride green and red have no other job on a tap (holding red cancels the ride)
     input.onPress('accept', () => this.reply(0));
@@ -165,12 +175,32 @@ export class Chat {
     this.lastSaid = {};            // kind of comment -> when the rider last made it
   }
 
+  get voice() { return this.pi && this.voiceReady; }
+
+  /** Messages from the Pi's voice: {ready}, then for each question {state} and finally {heard, score, reaction}. */
+  heard(m) {
+    if ('ready' in m) this.voiceReady = m.ready;
+    if (m.id !== this.askId || !this.options) return;     // an answer to a question that is already closed
+    if (m.state === 'listening') this.hud.setVoice('🎤 Listening... answer out loud');
+    else if (m.state === 'thinking') this.hud.setVoice(`You: "${m.heard}"`);
+    else if ('heard' in m) {
+      if (!m.heard) this.finish(IGNORED_SCORE, pick(REACTIONS.silence));
+      else this.finish(Math.min(5, Math.max(1, Math.round(m.score) || 3)), m.reaction || 'Hm.');
+    }
+  }
+
+  /** cut: stop whatever the Pi is saying or listening for first */
+  say(text, cut = false) {
+    this.hud.showChat(this.rider, text);
+    if (this.voice) this.pi.say(text, { voice: this.rider.voice, pace: this.rider.pace, cut });
+  }
+
   update(dt) {
     if (!this.rider) return;
     this.clock += dt;
     if (this.options) {
       this.replyLeft -= dt;
-      this.hud.setReplyTimer(Math.max(0, this.replyLeft / REPLY_SECONDS));
+      this.hud.setReplyTimer(Math.max(0, this.replyLeft / this.replyTime));
       if (this.replyLeft <= 0) this.finish(IGNORED_SCORE, pick(REACTIONS.silence));
       return;
     }
@@ -180,24 +210,31 @@ export class Chat {
 
   ask([line, replies]) {
     this.options = shuffled(replies).slice(0, 2);     // two buttons, so two of the three
-    this.replyLeft = REPLY_SECONDS;
+    this.replyTime = this.replyLeft = this.voice ? VOICE_REPLY_SECONDS : REPLY_SECONDS;
     this.hud.showChat(this.rider, line);
     this.hud.setReplies(this.options.map(o => o[0]));
+    this.hud.setVoice(this.voice ? 'Answer out loud, or pick a reply' : '');
+    if (this.voice) {
+      const { voice, pace, name, persona } = this.rider;
+      // the scripted replies go along as examples, so Qwen knows what kind, neutral and rude look like
+      this.pi.ask(++this.askId, line, { voice, pace }, { name, persona, examples: replies });
+    }
     this.audio.chime('chat');
   }
 
   reply(index) {
     if (!this.options || !this.options[index]) return;
     const [, score, reaction] = this.options[index];
-    this.finish(score, reaction);
+    this.finish(score, reaction, true);               // a button beats the voice: stop listening
   }
 
-  finish(score, reaction) {
+  finish(score, reaction, cut = false) {
     this.scores.push(score);
     this.options = null;
     this.wait = GAP_BETWEEN_LINES;
-    this.hud.showChat(this.rider, reaction);
+    this.say(reaction, cut);
     this.hud.setReplies([]);
+    this.hud.setVoice('');
   }
 
   /** The rider comments on the driving. kind: any key of REACTIONS */
@@ -206,7 +243,7 @@ export class Chat {
     const last = this.lastSaid[kind];
     if (last !== undefined && (kind === 'nitro' || this.clock - last < REACT_COOLDOWN)) return;   // nitro: once a trip
     this.lastSaid[kind] = this.clock;
-    this.hud.showChat(this.rider, pick(REACTIONS[kind]));
+    this.say(pick(REACTIONS[kind]));
     this.hud.setReplies([]);
     this.wait = Math.max(this.wait, 3);
   }
@@ -214,8 +251,10 @@ export class Chat {
   /** End the conversation and hand back the reply scores. */
   stop() {
     const scores = this.scores || [];
+    if (this.rider && this.voice) this.pi.hush();
     this.rider = null; this.options = null;
     this.hud.hideChat();
+    this.hud.setVoice('');
     return scores;
   }
 }

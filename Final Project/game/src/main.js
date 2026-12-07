@@ -357,7 +357,8 @@ function frame(now) {
 
 // ---- controls that are not driving
 attachKeyboard();
-const pi = connectPi(input, text => hud.toast(text, 2.5));
+const pi = connectPi(input, text => hud.toast(text, 2.5), m => chat.heard(m));
+chat.pi = pi;
 // Sound may only start after a click or key on the page. If the Pi's button started the game,
 // the sound waits for the first one.
 for (const kind of ['pointerdown', 'keydown']) window.addEventListener(kind, () => audio.ctx?.resume(), { capture: true });
