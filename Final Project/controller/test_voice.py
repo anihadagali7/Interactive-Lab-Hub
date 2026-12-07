@@ -57,6 +57,8 @@ class QwenRepliesTest(unittest.TestCase):
         self.assertEqual(line_of('\n  Rude.  \nExtra rambling'), 'Rude.')
         self.assertEqual(len(line_of('word ' * 100)), 140)
         self.assertIsNone(line_of('  "" '))
+        self.assertEqual(line_of('Ugh, fine \U0001f61e'), 'Ugh, fine')
+        self.assertEqual(line_of('Café time, isn’t it?'), 'Café time, isn’t it?')
 
     def test_scoring_chat(self):
         examples = [('Love it.', 5, 'Yay'), ("It's a job.", 3, 'Ok'), ('Go away.', 1, 'Wow')]

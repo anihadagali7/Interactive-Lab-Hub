@@ -90,8 +90,9 @@ def score_of(text):
 
 
 def line_of(text):
-    """Qwen's comeback, tidied: first line, no wrapping quotes, at most 140 characters. None if empty."""
+    """Qwen's comeback, tidied: first line, no emoji or wrapping quotes, at most 140 characters. None if empty."""
     line = next((l for l in text.strip().splitlines() if l.strip()), '')
+    line = re.sub(r"[^\w\s.,!?;:'’\"“”()-]", '', line)            # emoji and symbols: Piper would read them out
     line = ' '.join(line.split()).strip('"\'“” ')[:140]
     return line or None
 
@@ -138,7 +139,8 @@ class Voice:
         self.config = SynthesisConfig
         self.voices = {k: PiperVoice.load(VOICE_DIR / f'{name}.onnx') for k, name in VOICES.items()}
         self.whisper = WhisperModel('tiny.en', device='cpu', compute_type='int8')
-        self.qwen([{'role': 'user', 'content': 'Say OK.'}], 3)   # loads Qwen now (~30 s), not on the first answer
+        # loads Qwen now, not on the first answer: over 30 s from the SD card just after a boot
+        self.qwen([{'role': 'user', 'content': 'Say OK.'}], 3, timeout=180)
 
     def run(self):
         try:
@@ -212,13 +214,13 @@ class Voice:
         segments, _ = self.whisper.transcribe(audio, beam_size=1, language='en')
         return ' '.join(s.text.strip() for s in segments).strip()
 
-    def qwen(self, messages, tokens, temperature=0.0):
+    def qwen(self, messages, tokens, temperature=0.0, timeout=20):
         body = json.dumps({
             'model': QWEN, 'stream': False, 'think': False, 'messages': messages,
             'options': {'temperature': temperature, 'num_predict': tokens},
             'keep_alive': -1,                            # stay loaded: reloading takes ~30 s
         }).encode()
-        with urllib.request.urlopen(urllib.request.Request(OLLAMA, body), timeout=20) as r:
+        with urllib.request.urlopen(urllib.request.Request(OLLAMA, body), timeout=timeout) as r:
             return json.load(r)['message']['content']
 
     def answer(self, generation, job):
@@ -250,9 +252,9 @@ class Voice:
         except OSError as e:                             # Ollama down or too slow
             print('qwen:', e, file=sys.stderr)
         reply = reply or min(examples, key=lambda e: abs(e[1] - score))[2]
-        print(f'heard {text!r} -> {score} {reply!r}')
         if generation == self.generation:
             self.send({'voice': {'id': id, 'heard': text, 'score': score, 'reaction': reply}})
+        print(f'heard {text!a} -> {score} {reply!a}')    # !a: ASCII only, so the log can never fail
 
 
 if __name__ == '__main__':
