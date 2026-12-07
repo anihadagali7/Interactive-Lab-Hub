@@ -11,6 +11,8 @@
 <canvas id="view"></canvas>
 
 <div id="hud" hidden>
+  <div id="steering" hidden><span class="label">Steering</span><b id="steering-mode"></b></div>
+  <div id="swap" hidden><div id="swap-title"></div><div id="swap-detail"></div></div>
   <div class="card" id="stats">
     <div class="stat"><span class="label">Earned</span><span class="value" id="earned">$0.00</span></div>
     <div class="stat"><span class="label">Rating</span><span class="value" id="rating">★ –</span></div>
@@ -122,17 +124,76 @@
   <div class="panel narrow">
     <div class="logo">FIVE STAR <span>TAXI</span></div>
     <p>Pick riders up, keep them talking, and get them there fast and in one piece. Every rider rates you out of five.</p>
-    <p>A shift lasts <b>3 rides or 3 minutes</b>, whichever comes first.</p>
-    <div class="controls compact">
-      <div>Joystick</div><div>Drive and steer</div>
-      <div>Click the stick</div><div>Nitro</div>
-      <div><i class="btn green"></i> / <i class="btn red"></i></div><div>Accept or decline a ride</div>
-      <div>Hold <i class="btn red"></i></div><div>Cancel a ride</div>
-      <div>Talk, or <i class="btn green"></i> / <i class="btn red"></i></div><div>Answer your rider (wear the earbuds)</div>
-    </div>
-    <p>Watch out: while you drive, the controller suddenly swaps between the joystick and tilt. In tilt, roll it like a wheel to steer and tip it forward to drive.</p>
-    <button id="go-online">Go online</button>
+    <button id="go-online">Start</button>
     <div class="keys"><span>or press <i class="btn green"></i></span></div>
+  </div>
+</div>
+
+<div class="overlay solid" id="tutorial" hidden>
+  <div class="panel narrow tutorial">
+    <section class="page">
+      <div class="tut-icon">🚕</div>
+      <h2>Your shift</h2>
+      <p>You drive a taxi for one shift: <b>3 rides or 3 minutes</b>, whichever comes first.</p>
+      <p>Earn as much as you can and keep your rating near five stars.</p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">📱</div>
+      <h2>Take a ride</h2>
+      <p>A request pops up with the rider, the fare and the trip. Press <i class="btn green"></i> to accept or <i class="btn red"></i> to decline, before its timer runs out.</p>
+      <p>Follow the <b class="pickup">green route</b> on the map to the rider and stop in the glowing ring. Then follow the <b class="dropoff">pink route</b> to drop them off.</p>
+      <p>Hold <i class="btn red"></i> to cancel a ride. Once the rider is in the car, that earns you a one-star rating.</p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">🕹️</div>
+      <h2>Drive</h2>
+      <p>Push the joystick to drive and steer. Pull it back to brake and reverse.</p>
+      <p>Click the stick down for a <b>nitro</b> boost.</p>
+    </section>
+    <section class="page warn">
+      <div class="tut-icon">⚠️</div>
+      <h2>The controls will swap!</h2>
+      <p>While you drive, steering <b>suddenly switches</b> between the joystick and <b>tilt</b>. Only one works at a time.</p>
+      <p><b>Tilt:</b> roll the controller like a steering wheel to turn. Tip it forward to drive, back to brake.</p>
+      <p>The screen flashes when it swaps, and the corner shows which one is on: <span class="steer-demo">STEERING <b>TILT</b></span></p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">🚦</div>
+      <h2>Obey the road</h2>
+      <p>Breaking the law costs you money, whether or not a rider is on board:</p>
+      <div class="breakdown">
+        <span>Running a red light</span><b>$5</b>
+        <span>Knocking things over</span><b>up to $8</b>
+        <span>Hitting a pedestrian</span><b>$40</b>
+      </div>
+      <p>The wrong side of the road and the pavement cost you stars. Crashes damage the taxi: repairs come out of your pay, and a wreck is towed for $25.</p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">💬</div>
+      <h2>Talk to your rider</h2>
+      <p>Put the earbuds in. Riders ask you questions: <b>answer out loud</b>, or pick a reply with <i class="btn green"></i> or <i class="btn red"></i>.</p>
+      <p>Kind answers raise your rating. Rude ones, or saying nothing, lower it. Riders also notice how you drive.</p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">⭐</div>
+      <h2>Your rating</h2>
+      <p>Every rider rates you on four things:</p>
+      <div class="breakdown">
+        <span>Speed</span><b>beat the expected time</b>
+        <span>Safety</span><b>no crashes or near misses</b>
+        <span>Road rules</span><b>lights, lanes, pavement</b>
+        <span>Conversation</span><b>how you answered</b>
+      </div>
+      <p>Drive <b>fast and safe</b>. Four stars or more earns a tip.</p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">🏁</div>
+      <h2>Ready?</h2>
+      <p>Your first request comes in a few seconds after you go online.</p>
+      <button id="tut-go">Go online</button>
+    </section>
+    <div id="tut-dots"></div>
+    <div class="keys"><span><i class="btn green"></i> Next</span><span><i class="btn red"></i> Back</span></div>
   </div>
 </div>
 
@@ -147,7 +208,7 @@
       <span>Time</span><b id="over-time"></b>
     </div>
     <button id="play-again">Play again</button>
-    <div class="keys"><span>or press <i class="btn green"></i></span></div>
+    <div class="keys"><span><i class="btn green"></i> Play again</span><span><i class="btn red"></i> New player (tutorial)</span></div>
   </div>
 </div>
 

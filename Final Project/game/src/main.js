@@ -357,7 +357,7 @@ function frame(now) {
 
 // ---- controls that are not driving
 attachKeyboard();
-const pi = connectPi(input, text => hud.toast(text, 2.5), m => chat.heard(m));
+const pi = connectPi(input, text => hud.toast(text, 2.5), m => chat.heard(m), mode => onSteering(mode));
 chat.pi = pi;
 // Sound may only start after a click or key on the page. If the Pi's button started the game,
 // the sound waits for the first one.
@@ -384,17 +384,51 @@ input.onPress('mute', () => hud.toast(audio.toggleMute() ? 'Sound off' : 'Sound 
 input.onPress('time', () => { if (game.state === 'playing') { atmosphere.skip(3); hud.toast('Three hours later...', 1.5); } });
 input.onPress('weather', () => { if (game.state === 'playing') hud.toast(atmosphere.toggleRain() ? 'Rain is coming in.' : 'The rain is clearing.', 2); });
 
+// Which control the Pi says steers now. A swap mid-drive gets the big warning; the quiet switch
+// back to the joystick between games only updates the corner.
+let steering = null;
+function onSteering(mode) {
+  if (mode && steering && mode !== steering && game.state === 'playing') {
+    hud.flashSteering(mode);
+    audio.chime('swap');
+  }
+  steering = mode;
+  hud.setSteering(mode);
+}
+
+// ---- the tutorial, between the start screen and going online: green steps forward, red back
+const pages = [...document.querySelectorAll('#tutorial .page')];
+let page = -1;                                  // -1: the start screen
+function showPage(n) {
+  page = n;
+  document.getElementById('start').hidden = n >= 0;
+  document.getElementById('tutorial').hidden = n < 0;
+  pages.forEach((p, k) => { p.hidden = k !== n; });
+  document.getElementById('tut-dots').textContent = pages.map((_, k) => (k === n ? '●' : '○')).join('');
+}
+function nextPage() {
+  if (game.state !== 'menu') return;
+  if (page === pages.length - 1) goOnline();
+  else showPage(page + 1);
+}
+function previousPage() {
+  if (game.state === 'menu' && page >= 0) showPage(page - 1);
+}
+document.getElementById('go-online').addEventListener('click', nextPage);
+document.getElementById('tut-go').addEventListener('click', goOnline);
+input.onPress('accept', nextPage);
+input.onPress('decline', previousPage);
+
 function goOnline() {
   if (game.state !== 'menu') return;
   game.state = 'playing';
   game.cameraYaw = car.yaw;
   document.getElementById('start').hidden = true;
+  document.getElementById('tutorial').hidden = true;
   document.getElementById('hud').hidden = false;
   audio.start();
   rides.start();
 }
-document.getElementById('go-online').addEventListener('click', goOnline);
-input.onPress('accept', goOnline);
 
 /** The shift is over: freeze the taxi and show what it earned. */
 function endShift(reason) {
@@ -414,22 +448,37 @@ function endShift(reason) {
   document.getElementById('over').hidden = false;
 }
 
-/** Start the next shift from the same corner, with a repaired taxi. */
-function newShift() {
-  if (game.state !== 'over' || game.time - game.overAt < 1.5) return;   // a beat, so a stray press keeps the summary up
+/** Reset for another shift from the same corner, with a repaired taxi. */
+function resetShift() {
   document.getElementById('over').hidden = true;
   toStart();
   game.cameraYaw = car.yaw;
   vehicle.repair();
   game.warned = false;
   game.shiftLeft = SHIFT.seconds;
+}
+const summaryUp = () => game.state === 'over' && game.time - game.overAt >= 1.5;   // a beat, so a stray press keeps the summary up
+
+/** The same player goes again, straight back online. */
+function newShift() {
+  if (!summaryUp()) return;
+  resetShift();
   game.state = 'playing';
   rides.start();
 }
+/** Someone new sits down: back to the start screen and the tutorial. */
+function newPlayer() {
+  if (!summaryUp()) return;
+  resetShift();
+  game.state = 'menu';
+  document.getElementById('hud').hidden = true;
+  showPage(-1);
+}
 document.getElementById('play-again').addEventListener('click', newShift);
 input.onPress('accept', newShift);
+input.onPress('decline', newPlayer);
 
 // Handles for the browser console and for automated checks.
-window.game = { game, car, world, input, scene, camera, renderer, tick, goOnline, endShift, newShift, pi, meterState, rides, traffic, crowd, props, vehicle, particles, atmosphere, hud, chat, audio };
+window.game = { game, car, world, input, scene, camera, renderer, tick, goOnline, endShift, newShift, newPlayer, onSteering, nextPage, pi, meterState, rides, traffic, crowd, props, vehicle, particles, atmosphere, hud, chat, audio };
 
 requestAnimationFrame(frame);

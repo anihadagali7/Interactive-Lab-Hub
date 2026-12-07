@@ -44,7 +44,7 @@ kbd {
 #objective-title { font-weight: 700; font-size: 17px; }
 #objective-detail { color: var(--dim); font-size: 13px; }
 
-#request { top: 16px; right: 16px; width: 320px; border-color: var(--taxi); }
+#request { top: 84px; right: 16px; width: 320px; border-color: var(--taxi); }
 .request-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .request-name { font-weight: 700; font-size: 17px; }
 .request-sub { color: var(--dim); font-size: 13px; }
@@ -62,7 +62,7 @@ kbd {
 .timer { height: 5px; border-radius: 3px; background: var(--line); margin-top: 10px; overflow: hidden; }
 .timer > div { height: 100%; width: 100%; background: var(--taxi); transform-origin: left; }
 
-#trip { top: 16px; right: 16px; width: 280px; }
+#trip { top: 84px; right: 16px; width: 280px; }
 .trip-row { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
 .bar { flex: 1; height: 9px; border-radius: 5px; background: var(--line); overflow: hidden; }
 .bar > div { height: 100%; width: 100%; background: var(--pickup); transform-origin: left; transition: transform 0.2s; }
@@ -109,7 +109,7 @@ kbd {
 .controls.compact { margin: 14px 0 18px; font-size: 14px; }
 .logo { font-size: 38px; font-weight: 900; letter-spacing: 0.02em; }
 .logo span { color: var(--taxi); }
-button#go-online, button#play-again {
+button#go-online, button#play-again, button#tut-go {
   font: 700 17px inherit; padding: 12px 28px; border: 0; border-radius: 999px; cursor: pointer;
   background: var(--taxi); color: #10161e;
 }
@@ -124,3 +124,37 @@ button#go-online, button#play-again {
 .star-half { background: linear-gradient(90deg, var(--taxi) 50%, rgba(255, 255, 255, 0.22) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 #rating-summary { color: var(--dim); font-size: 13px; margin: 0 0 12px; }
 .dash-row .label { width: 42px; }
+
+/* which control steers right now, always in the top-right corner */
+#steering, .steer-demo {
+  display: flex; align-items: center; gap: 10px; background: #d92d2d; color: #fff;
+  border: 2px solid #ff8a8a; border-radius: 12px; box-shadow: 0 4px 16px rgba(217, 45, 45, 0.45);
+}
+#steering { position: absolute; top: 16px; right: 16px; padding: 8px 16px; }
+#steering .label { color: #ffd6d6; }
+#steering b { font-size: 26px; font-weight: 900; letter-spacing: 0.04em; }
+#steering.tilt { animation: steer-pulse 0.9s ease-in-out infinite alternate; }
+@keyframes steer-pulse { from { transform: scale(1); } to { transform: scale(1.08); box-shadow: 0 0 28px rgba(255, 60, 60, 0.9); } }
+.steer-demo { display: inline-flex; padding: 2px 10px; font-size: 12px; vertical-align: middle; }
+
+/* the swap warning: a full-width band across the middle of the screen, and a red edge */
+#swap {
+  position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #fff;
+  box-shadow: inset 0 0 0 10px #ff3b3b, inset 0 0 120px rgba(255, 40, 40, 0.75);
+  animation: swap-flash 0.25s steps(2) 6;
+}
+#swap-title {
+  font-size: min(16vw, 150px); font-weight: 900; line-height: 1; letter-spacing: 0.04em;
+  background: #d92d2d; padding: 18px 60px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+#swap-detail { margin-top: 16px; font-size: 26px; font-weight: 700; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8); }
+@keyframes swap-flash { 50% { box-shadow: inset 0 0 0 10px #ffd21a, inset 0 0 120px rgba(255, 210, 26, 0.7); } }
+
+/* the tutorial */
+.tutorial { width: 480px; }
+.tut-icon { font-size: 52px; line-height: 1.1; }
+.tutorial .page.warn h2 { color: #ff5c5c; }
+.tutorial .pickup { color: var(--pickup); }
+.tutorial .dropoff { color: var(--dropoff); }
+.tutorial .breakdown { width: 380px; }
+#tut-dots { margin-top: 14px; letter-spacing: 6px; color: var(--taxi); }

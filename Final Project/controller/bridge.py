@@ -18,6 +18,7 @@ Endpoints (CORS open, so a page served from the laptop can use them):
                    {"axis": {"steer": -1..1, "drive": -1..1}}   +steer = right, +drive = forward
                    {"button": name, "down": true|false}
                    {"notice": text}                             a message for the player
+                   {"steering": "stick"|"tilt"}                 which control drives now, on connect and on every change
                    {"voice": {...}}                             the rider voice, see voice.py and /ask
     POST /led      body "pulse", "on" or "off"
     POST /meter    body JSON: what the controller's screen shows (see meter.py's SAMPLES)
@@ -314,6 +315,7 @@ class Bridge:
         self.find_hardware()
         roles = [AcceptButton(), DeclineButton()] if self.hw.second else [OneButton()]
         nitro, last = False, time.monotonic()
+        steering = False                                 # tilt, as last told to the game
         while True:
             start = time.monotonic()
             try:
@@ -329,8 +331,9 @@ class Bridge:
             if self.switch.update(self.game_mode(), start - last, self.g is not None):
                 self.switched_at = start
                 print('controls:', 'tilt' if self.switch.tilt else 'joystick')
-                self.send({'notice': 'TILT! Roll the controller to steer, tip it forward to drive.'
-                           if self.switch.tilt else 'STICK! Back to the joystick.'})
+            if self.switch.tilt != steering:              # every change, the quiet reset on the menu included
+                steering = self.switch.tilt
+                self.send({'steering': 'tilt' if steering else 'stick'})
             last = start
             if self.switch.tilt and self.g:               # only the mode that is on drives the taxi
                 roll, pitch = tilt_angles(self.g)
@@ -371,6 +374,7 @@ def make_handler(bridge):
             self.end_headers()
             q = queue.Queue()
             q.put(json.dumps({'axis': bridge.axes}))
+            q.put(json.dumps({'steering': 'tilt' if bridge.switch.tilt else 'stick'}))
             if bridge.voice and bridge.voice.ready:
                 q.put(json.dumps({'voice': {'ready': True}}))
             with bridge.lock:

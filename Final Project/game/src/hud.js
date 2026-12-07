@@ -234,6 +234,21 @@ export class Hud {
     });
     $('chat-timer-wrap').hidden = !replies.length;
   }
+  /** Which control steers, in the top-right corner. mode: 'stick', 'tilt', or null to hide it. */
+  setSteering(mode) {
+    $('steering').hidden = !mode;
+    $('steering').classList.toggle('tilt', mode === 'tilt');
+    if (mode) $('steering-mode').textContent = mode === 'tilt' ? 'TILT' : 'JOYSTICK';
+  }
+  /** The big warning that the controls just swapped. */
+  flashSteering(mode) {
+    $('swap-title').textContent = mode === 'tilt' ? 'TILT!' : 'JOYSTICK!';
+    $('swap-detail').textContent = mode === 'tilt' ? 'Roll the controller to steer. Tip it forward to drive.' : 'Back to the stick.';
+    const swap = $('swap');
+    swap.hidden = true; void swap.offsetWidth; swap.hidden = false;   // restarts the flashing
+    clearTimeout(this.swapTimer);
+    this.swapTimer = setTimeout(() => { swap.hidden = true; }, 2500);
+  }
   setVoice(text) { $('chat-voice').textContent = text; $('chat-voice').hidden = !text; }
   setReplyTimer(fraction) { $('chat-timer').style.transform = `scaleX(${fraction})`; }
   hideChat() { $('chat').hidden = true; }

@@ -28,6 +28,11 @@ node --test
 
 The controller is the main way to play; the screen only shows its buttons.
 
+New players get a tutorial: Start on the title screen opens eight short pages (the shift, taking a
+ride, driving, the control swap, fines and traffic laws, talking to riders, the rating, go online).
+Green steps forward, red back. At the end of a shift, green plays again and red goes back to the
+title screen and tutorial for the next person.
+
 | Controller | Action |
 |---|---|
 | Joystick (or tilting the controller, when the controls swap) | Drive and steer |
@@ -182,7 +187,9 @@ screen, and if the Pi drops out the taxi lets go of the controls and the game ke
 **The control switch.** While the taxi is out driving, the controls swap at random, every 15 to 40
 seconds of driving (`SWITCH_SECONDS` in `bridge.py`), between the joystick and tilting the whole
 controller. Only the mode that is on drives the taxi. Each swap flashes TILT! or STICK! across the
-controller's screen and in the game; the screen's top right always says which is on. The clock
+controller's screen, and in the game a full-screen red warning flashes with an alarm. A red badge in
+the game's top-right corner always says which is on (it pulses during tilt); the bridge sends
+`{"steering": ...}` on connect and on every change, and the controller's screen top right says the same. The clock
 stops while a rider gets in or out, on the rating card and when paused, and every game starts on the
 joystick. In tilt, held flat the taxi goes straight and stops (the accelerometer has to sit level in
 the case). If tilting goes the wrong way, run

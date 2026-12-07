@@ -9,11 +9,12 @@ const PORT = 8765;
  * @param input    the input module: every message from the Pi becomes input.axis / input.button
  * @param notify   (text) => void, for "controller connected" messages
  * @param onVoice  (message) => void, for the rider voice: {ready}, or {id, state} / {id, heard, score, reaction}
+ * @param onSteering  (mode) => void: 'stick' or 'tilt', whichever drives the taxi now; null when disconnected
  * @returns {led(state), meter(state), say, ask, hush}: light the controller's buttons ('pulse', 'on'
  *   or 'off'), show the game's state on its screen (a plain object, see controller/meter.py), and
  *   speak for the rider in the earbuds (see controller/voice.py). No-ops with no Pi.
  */
-export function connectPi(input, notify, onVoice = () => {}) {
+export function connectPi(input, notify, onVoice = () => {}, onSteering = () => {}) {
   let host = new URLSearchParams(location.search).get('pi');
   try {
     if (host === 'off') { localStorage.removeItem('pi'); host = null; }
@@ -41,12 +42,14 @@ export function connectPi(input, notify, onVoice = () => {}) {
     for (const name of held) input.button(name, false);
     held.clear();
     onVoice({ ready: false });
+    onSteering(null);
     notify('Controller disconnected. Reconnecting...');
   };
   events.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.notice) notify(m.notice);
     if (m.voice) onVoice(m.voice);
+    if (m.steering) onSteering(m.steering);
     if (m.axis) for (const [name, value] of Object.entries(m.axis)) input.axis(name, value);
     if (m.button) {
       if (m.down) held.add(m.button); else held.delete(m.button);
