@@ -139,8 +139,17 @@ class Voice:
         self.config = SynthesisConfig
         self.voices = {k: PiperVoice.load(VOICE_DIR / f'{name}.onnx') for k, name in VOICES.items()}
         self.whisper = WhisperModel('tiny.en', device='cpu', compute_type='int8')
-        # loads Qwen now, not on the first answer: over 30 s from the SD card just after a boot
-        self.qwen([{'role': 'user', 'content': 'Say OK.'}], 3, timeout=180)
+        # loads Qwen now, not on the first answer: over 30 s from the SD card just after a boot. The first
+        # try can fail just after a boot too (Ollama failed a load when the clock jumped as it synced).
+        for attempt in range(3):
+            try:
+                self.qwen([{'role': 'user', 'content': 'Say OK.'}], 3, timeout=180)
+                break
+            except OSError as e:
+                if attempt == 2:
+                    raise
+                print('Qwen warm-up failed, trying again:', e, file=sys.stderr)
+                time.sleep(10)
 
     def run(self):
         try:
