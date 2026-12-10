@@ -157,17 +157,26 @@ What changed after testing:
 - **Power.** On a laptop USB port, the Pi lost power while loading the models, and files it had
   just written came back empty. It now runs from a wall supply.
 
-> **To fill in:** your concept sketches (no AI), and photos of the case versions.
+**Design Iteration 1**:
+<img width="705" height="566" alt="Screenshot 2026-12-10 at 6 19 06 PM" src="https://github.com/user-attachments/assets/197dc065-dde3-409c-a368-2c30c9925f3c" />
+
+**Design Iteration 2**: 
+<img width="723" height="558" alt="Screenshot 2026-12-10 at 6 19 20 PM" src="https://github.com/user-attachments/assets/fdfd6e4f-476c-446c-a5ec-05bec329c4ee" />
+
+**Design Iteration 3**:
 
 ## Testing with people
+My initial test was with a friend in class. I had only the joystick and two buttons hooked up. The game was fully fleshed out, but the controller was still individual parts. 
+- From this testing session, I saw how uncomfortable it was to use the joystick. This confirmed my belief that I needed a case for the controller to house all the parts. 
 
-> **To fill in:** who played (how many, and who they were), what you asked them to do, what you
-> watched for, what they said and did, and what you changed because of it. Include the demo-day
-> session on December 7.
+Then, my next test was with my neighbor. The case had been built and functional. This time I noticed how much I had to explain to him about the rules of the game. I had to tell him about the ride requests, the rules of the road, along with how to use the controls. 
+
+Finally, I got more feedback from the functional checkoff. I was advised to add more interaction between the user and system. I decided to add an accelerometer to the controller, and add a twist of forcing players to switch their play style. This caused me to redesign the 3D printed case to include the new part. 
+
 
 ## Reflections
 
-> **To fill in:** what you learned, and what you wish you'd known at the start.
+I learned a great deal about electronics and interactive devices through this final project. I was able to pull all my learnings from the labs into one big project. I was very proud of myself for working on a lot of new things. I was happy to get all the components to fit inside a controller case, as it made it very clean. 
 
 ## Team
 
