@@ -139,6 +139,18 @@ Timeline, from the commit history:
 | Dec 6 | Riders talk. Tutorial, steering badge, bigger swap warning, hold-to-quit. Voice first with button fallback. Sound fixed on the iPad |
 | Dec 7 | Demo day fixes: the voice model's warm-up after a boot, and sound in the earbuds when the bridge starts at boot |
 
+**Design Journey**:
+
+A lot of failed 3D prints:
+<img width="3024" height="4032" alt="IMG_7053" src="https://github.com/user-attachments/assets/f33924da-8ee7-4ed9-8260-765e87663381" />
+<img width="4284" height="5712" alt="IMG_7016" src="https://github.com/user-attachments/assets/68b75beb-d472-41a9-8eae-5b3639ba69bb" />
+
+Iteration of the case:
+<img width="4284" height="5712" alt="IMG_7070" src="https://github.com/user-attachments/assets/2c2d8ec6-8a02-4e0a-8b3d-57bd19c6e63b" />
+<img width="3024" height="4032" alt="IMG_7102" src="https://github.com/user-attachments/assets/569cc925-9b47-4853-847b-3deeb7222010" />
+<img width="4284" height="5712" alt="IMG_7058" src="https://github.com/user-attachments/assets/2e1e1423-ec95-44f6-a981-b6727fa911e0" />
+
+
 What changed after testing:
 
 - **Microphone.** A mini USB mic caught no speech above the noise floor, even at full gain. Wired
@@ -173,6 +185,13 @@ Then, my next test was with my neighbor. The case had been built and functional.
 
 Finally, I got more feedback from the functional checkoff. I was advised to add more interaction between the user and system. I decided to add an accelerometer to the controller, and add a twist of forcing players to switch their play style. This caused me to redesign the 3D printed case to include the new part. 
 
+<img width="4284" height="5712" alt="IMG_6934" src="https://github.com/user-attachments/assets/4c5347b3-feaf-4701-ba19-a3905a5a4635" />
+
+https://drive.google.com/file/d/13jRGErlRLk_RilyNpeNFMOkn5pjCjRwf/view?usp=sharing
+https://drive.google.com/file/d/1_W4Il7MX03tzTAe6CHVfPGwR8CJv1pR8/view?usp=sharing
+https://drive.google.com/file/d/1G9QDNNS_YMifors94XY3qko6lo1q7zdQ/view?usp=sharing
+https://drive.google.com/file/d/17EbUWzzTx08laMDDT5A2C6smeHfa6-nH/view?usp=sharing
+https://drive.google.com/file/d/1ao4GDSQxNh0VXya_ppOk5KDRgEIG8_T9/view?usp=sharing
 
 ## Reflections
 
