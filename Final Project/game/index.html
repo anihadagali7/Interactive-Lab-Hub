@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five Star Taxi</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <div id="steering" hidden><span class="label">Steering</span><b id="steering-mode"></b></div>
+  <div id="swap" hidden><div id="swap-title"></div><div id="swap-detail"></div></div>
+  <div class="card" id="stats">
+    <div class="stat"><span class="label">Earned</span><span class="value" id="earned">$0.00</span></div>
+    <div class="stat"><span class="label">Rating</span><span class="value" id="rating">★ –</span></div>
+    <div class="stat"><span class="label">Rides</span><span class="value" id="rides">0</span></div>
+    <div class="stat"><span class="label">Time left</span><span class="value" id="clock"></span></div>
+  </div>
+
+  <div class="card" id="objective" hidden>
+    <div id="objective-arrow">➤</div>
+    <div>
+      <div id="objective-title"></div>
+      <div id="objective-detail"></div>
+    </div>
+  </div>
+
+  <div class="card" id="request" hidden>
+    <div class="request-head">
+      <div class="avatar" id="request-avatar"></div>
+      <div>
+        <div class="request-name" id="request-name"></div>
+        <div class="request-sub" id="request-sub"></div>
+      </div>
+      <div class="request-fare" id="request-fare"></div>
+    </div>
+    <div class="leg"><span class="dot pickup"></span><span id="request-pickup"></span></div>
+    <div class="leg"><span class="dot dropoff"></span><span id="request-dropoff"></span></div>
+    <div class="timer"><div id="request-timer"></div></div>
+    <div class="keys"><span><i class="btn green"></i> Accept</span><span><i class="btn red"></i> Decline</span></div>
+  </div>
+
+  <div class="card" id="trip" hidden>
+    <div class="trip-row"><span class="label">Rider comfort</span><div class="bar"><div id="comfort"></div></div></div>
+    <div class="trip-row"><span class="label">Time</span><span id="trip-time">0:00</span><span class="label" id="trip-par"></span></div>
+    <div class="keys"><span>Hold <i class="btn red"></i> to cancel the ride</span></div>
+    <div class="timer" id="cancel-wrap" hidden><div id="cancel-timer"></div></div>
+  </div>
+
+  <div class="card" id="chat" hidden>
+    <div class="chat-line"><div class="avatar small" id="chat-avatar"></div><div id="chat-text"></div></div>
+    <div id="chat-replies"></div>
+    <div id="chat-voice" hidden></div>
+    <div class="timer" id="chat-timer-wrap" hidden><div id="chat-timer"></div></div>
+  </div>
+
+  <div id="toast" hidden></div>
+  <div class="card" id="quit" hidden>
+    <div>Keep holding <i class="btn green"></i> to end the shift</div>
+    <div class="timer"><div id="quit-timer"></div></div>
+  </div>
+
+  <div id="minimap-wrap">
+    <canvas id="minimap" width="440" height="440"></canvas>
+  </div>
+
+  <div class="card" id="dash">
+    <div id="speed"><span id="speed-value">0</span><span class="unit">mph</span></div>
+    <div class="dash-row"><span class="label">Nitro</span><div class="bar nitro"><div id="nitro"></div></div></div>
+    <div class="dash-row"><span class="label">Car</span><div class="bar"><div id="health"></div></div></div>
+  </div>
+
+</div>
+
+<div class="overlay" id="bigmap" hidden>
+  <div class="panel">
+    <canvas id="bigmap-canvas" width="1100" height="1100"></canvas>
+    <div class="keys"><span><kbd>M</kbd> Close map</span></div>
+  </div>
+</div>
+
+<div class="overlay" id="help" hidden>
+  <div class="panel">
+    <h2>Controls</h2>
+    <div class="controls">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</div><div>Drive and steer</div>
+      <div><kbd>Space</kbd></div><div>Handbrake</div>
+      <div><kbd>Shift</kbd></div><div>Nitro boost</div>
+      <div><kbd>E</kbd> or <kbd>Enter</kbd></div><div>Accept a ride request</div>
+      <div><kbd>Q</kbd></div><div>Decline a ride request</div>
+      <div>Hold <kbd>X</kbd></div><div>Cancel the ride you accepted</div>
+      <div><kbd>1</kbd> <kbd>2</kbd></div><div>Reply to your rider</div>
+      <div><kbd>M</kbd></div><div>City map</div>
+      <div><kbd>V</kbd></div><div>Change camera</div>
+      <div><kbd>H</kbd></div><div>Horn</div>
+      <div><kbd>R</kbd></div><div>Put the car back on the road</div>
+      <div><kbd>P</kbd></div><div>Pause</div>
+      <div><kbd>0</kbd></div><div>Sound on or off</div>
+      <div><kbd>T</kbd></div><div>Skip three hours ahead</div>
+      <div><kbd>Y</kbd></div><div>Start or stop the rain</div>
+    </div>
+    <div class="keys"><span><kbd>C</kbd> Close</span></div>
+  </div>
+</div>
+
+<div class="overlay" id="rating-card" hidden>
+  <div class="panel narrow">
+    <div class="avatar big" id="rating-avatar"></div>
+    <h2 id="rating-title"></h2>
+    <div id="rating-stars"></div>
+    <div id="rating-quote"></div>
+    <div class="breakdown">
+      <span>Speed</span><span class="mini-stars" id="rating-speed"></span>
+      <span>Safety</span><span class="mini-stars" id="rating-safety"></span>
+      <span>Road rules</span><span class="mini-stars" id="rating-rules"></span>
+      <span>Conversation</span><span class="mini-stars" id="rating-chat"></span>
+    </div>
+    <div id="rating-summary"></div>
+    <div id="rating-fare"></div>
+    <div class="keys"><span><i class="btn green"></i> Continue</span></div>
+  </div>
+</div>
+
+<div class="overlay solid" id="start">
+  <div class="panel narrow">
+    <div class="logo">FIVE STAR <span>TAXI</span></div>
+    <p>Pick riders up, keep them talking, and get them there fast and in one piece. Every rider rates you out of five.</p>
+    <p id="tap-sound" hidden>🔊 Tap the screen once to turn the sound on.</p>
+    <button id="go-online">Start</button>
+    <div class="keys"><span>or press <i class="btn green"></i></span></div>
+  </div>
+</div>
+
+<div class="overlay solid" id="tutorial" hidden>
+  <div class="panel narrow tutorial">
+    <section class="page">
+      <div class="tut-icon">🚕</div>
+      <h2>Your shift</h2>
+      <p>You drive a taxi for one shift: <b>3 rides or 3 minutes</b>, whichever comes first.</p>
+      <p>Earn as much as you can and keep your rating near five stars.</p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">📱</div>
+      <h2>Take a ride</h2>
+      <p>A request pops up with the rider, the fare and the trip. Press <i class="btn green"></i> to accept or <i class="btn red"></i> to decline, before its timer runs out.</p>
+      <p>Follow the <b class="pickup">green route</b> on the map to the rider and stop in the glowing ring. Then follow the <b class="dropoff">pink route</b> to drop them off.</p>
+      <p>Hold <i class="btn red"></i> to cancel a ride. Once the rider is in the car, that earns you a one-star rating.</p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">🕹️</div>
+      <h2>Drive</h2>
+      <p>Push the joystick to drive and steer. Pull it back to brake and reverse.</p>
+      <p>Click the stick down for a <b>nitro</b> boost.</p>
+      <p>To stop early, hold <i class="btn green"></i> for 3 seconds to end the shift.</p>
+    </section>
+    <section class="page warn">
+      <div class="tut-icon">⚠️</div>
+      <h2>The controls will swap!</h2>
+      <p>While you drive, steering <b>suddenly switches</b> between the joystick and <b>tilt</b>. Only one works at a time.</p>
+      <p><b>Tilt:</b> roll the controller like a steering wheel to turn. Tip it forward to drive, back to brake.</p>
+      <p>The screen flashes when it swaps, and the corner shows which one is on: <span class="steer-demo">STEERING <b>TILT</b></span></p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">🚦</div>
+      <h2>Obey the road</h2>
+      <p>Breaking the law costs you money, whether or not a rider is on board:</p>
+      <div class="breakdown">
+        <span>Running a red light</span><b>$5</b>
+        <span>Knocking things over</span><b>up to $8</b>
+        <span>Hitting a pedestrian</span><b>$40</b>
+      </div>
+      <p>The wrong side of the road and the pavement cost you stars. Crashes damage the taxi: repairs come out of your pay, and a wreck is towed for $25.</p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">💬</div>
+      <h2>Talk to your rider</h2>
+      <p>Put the earbuds in. Riders ask you questions: <b>answer out loud</b>, then pause so they know you're done.</p>
+      <p>If they can't hear you, two replies appear: pick one with <i class="btn green"></i> or <i class="btn red"></i>.</p>
+      <p>Kind answers raise your rating. Rude ones, or saying nothing, lower it. Riders also notice how you drive.</p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">⭐</div>
+      <h2>Your rating</h2>
+      <p>Every rider rates you on four things:</p>
+      <div class="breakdown">
+        <span>Speed</span><b>beat the expected time</b>
+        <span>Safety</span><b>no crashes or near misses</b>
+        <span>Road rules</span><b>lights, lanes, pavement</b>
+        <span>Conversation</span><b>how you answered</b>
+      </div>
+      <p>Drive <b>fast and safe</b>. Four stars or more earns a tip.</p>
+    </section>
+    <section class="page">
+      <div class="tut-icon">🏁</div>
+      <h2>Ready?</h2>
+      <p>Your first request comes in a few seconds after you go online.</p>
+      <button id="tut-go">Go online</button>
+    </section>
+    <div id="tut-dots"></div>
+    <div class="keys"><span><i class="btn green"></i> Next</span><span><i class="btn red"></i> Back</span></div>
+  </div>
+</div>
+
+<div class="overlay solid" id="over" hidden>
+  <div class="panel narrow">
+    <div class="logo">SHIFT <span>OVER</span></div>
+    <p id="over-reason"></p>
+    <div class="breakdown">
+      <span>Earned</span><b id="over-earned"></b>
+      <span>Rating</span><b id="over-rating"></b>
+      <span>Rides</span><b id="over-rides"></b>
+      <span>Time</span><b id="over-time"></b>
+    </div>
+    <button id="play-again">Play again</button>
+    <div class="keys"><span><i class="btn green"></i> Play again</span><span><i class="btn red"></i> New player (tutorial)</span></div>
+  </div>
+</div>
+
+<div class="overlay" id="paused" hidden><div class="panel narrow"><h2>Paused</h2><div class="keys"><span><kbd>P</kbd> Resume</span></div></div></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
