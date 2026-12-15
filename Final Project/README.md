@@ -200,7 +200,33 @@ https://drive.google.com/file/d/1ao4GDSQxNh0VXya_ppOk5KDRgEIG8_T9/view?usp=shari
 
 ## Reflections
 
-I learned a great deal about electronics and interactive devices through this final project. I was able to pull all my learnings from the labs into one big project. I was very proud of myself for working on a lot of new things. I was happy to get all the components to fit inside a controller case, as it made it very clean. 
+I learned a great deal about electronics and interactive devices through this final project. I was able to pull all my learnings from the labs into one big project. I was very proud of myself for working on a lot of new things. I was happy to get all the components to fit inside a controller case, as it made it very clean.
+
+Running AI on the device itself taught me a lot. Speech recognition, a text-to-speech voice and
+a language model all run on the Pi with no internet, and I learned how much small models depend on
+how you ask them. The first model I tried scored every answer at random. The one I kept only
+scored well once I showed it example answers with their scores. I also learned to plan for the AI
+failing: if the Pi doesn't hear an answer, the written replies appear, so the game never gets stuck.
+
+The hardware taught me to test each part on its own before building it in. The first microphone
+caught no speech at all, even at full gain, and wired earbuds fixed that and put the rider's voice
+right in the player's ears. Power mattered too. On a laptop USB port the Pi lost power while
+loading the models, and files it had just written came back empty. I hadn't expected a power
+supply to break software.
+
+Some of the best parts of the game came from changing my plan. Tilt steering started as a mode
+you switched with a button, and it became a random swap the player has to react to, which made
+the game more fun. Watching people play showed me what wasn't clear, which is why I added the
+tutorial and made the swap warning much bigger.
+
+What I wish I knew at the start:
+
+- Test the microphone and the power supply first, before building anything that depends on them.
+- Phone and tablet browsers only play sound after a tap, so plan for that from the beginning.
+- Starting things automatically when the Pi boots works differently from starting them by hand,
+  so test a real reboot well before demo day.
+- The concept had more parts than I needed. Fewer parts that work well together made a better
+  experience than adding every sensor.
 
 ## Team
 
