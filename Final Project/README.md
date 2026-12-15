@@ -12,8 +12,6 @@ joystick and steering by tilting the whole controller.
 Final Controller:
 <img width="4032" height="3024" alt="IMG_7157" src="https://github.com/user-attachments/assets/289ed5a7-d89a-4597-a21b-5fda5951e68e" />
 
-> link (deliverable 5).
-
 ## How you play
 
 1. **Tutorial.** A new player presses Start and steps through eight short pages with the green
