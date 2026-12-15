@@ -175,7 +175,12 @@ What changed after testing:
 **Design Iteration 2**: 
 <img width="723" height="558" alt="Screenshot 2026-12-10 at 6 19 20 PM" src="https://github.com/user-attachments/assets/fdfd6e4f-476c-446c-a5ec-05bec329c4ee" />
 
-**Design Iteration 3**:
+**Story Board**:
+<img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/1f0bb2c8-1aee-4676-b669-5e4eb55d694a" />
+
+**Verplank Diagram**:
+<img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/0d4b3a5f-b0ec-48a8-91cc-61edf33fb9d0" />
+
 
 ## Testing with people
 My initial test was with a friend in class. I had only the joystick and two buttons hooked up. The game was fully fleshed out, but the controller was still individual parts. 
