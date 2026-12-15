@@ -234,8 +234,16 @@ Anirudha Hadagali (ah2495)
 
 ## Known limits
 
-- The proximity sensor, rotary encoder, webcam and servo from the concept are not built.
-- The Pi has no heatsink. Under the voice model it reaches about 69 °C and slows down slightly.
-- Game sound plays from the laptop or iPad. Only the rider's voice plays in the earbuds.
-- The Pi only knows the Wi-Fi networks it has been set up for (Cornell, home, and a phone
-  hotspot). On a new network it needs a keyboard and screen, or a known hotspot.
+- **Not built from the concept:** the proximity sensor, rotary encoder, webcam and servo.
+- **Voice:** a reply takes 3 to 4 seconds after the player stops talking. The small speech model
+  can mishear short or quiet answers. If it can't make out any words, the written replies appear. After the Pi
+  boots, the voice needs about 30 seconds to load. Until then riders use the written replies.
+- **Sound:** only the rider's voice plays in the earbuds. Car and game sounds play from the
+  laptop or iPad, and only after one click or tap on the page.
+- **Heat:** the Pi has no heatsink. Running the voice model it reaches about 69 °C and slows down
+  a little.
+- **Wi-Fi:** the controller and the screen must be on the same network, and the Pi only joins
+  networks it has been set up for. On a new network it needs a keyboard and monitor first, or a
+  phone hotspot it already knows.
+- **The city:** the roads are a square grid with no curves or hills, and pedestrians don't step
+  out of the way.
