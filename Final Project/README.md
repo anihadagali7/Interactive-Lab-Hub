@@ -176,7 +176,8 @@ What changed after testing:
 <img width="723" height="558" alt="Screenshot 2026-12-10 at 6 19 20 PM" src="https://github.com/user-attachments/assets/fdfd6e4f-476c-446c-a5ec-05bec329c4ee" />
 
 **Story Board**:
-<img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/1f0bb2c8-1aee-4676-b669-5e4eb55d694a" />
+<img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/0dfe02c4-bef4-408f-9d7d-37da50d35ab1" />
+
 
 **Verplank Diagram**:
 <img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/0d4b3a5f-b0ec-48a8-91cc-61edf33fb9d0" />
@@ -222,9 +223,7 @@ tutorial and made the swap warning much bigger.
 What I wish I knew at the start:
 
 - Test the microphone and the power supply first, before building anything that depends on them.
-- Phone and tablet browsers only play sound after a tap, so plan for that from the beginning.
-- Starting things automatically when the Pi boots works differently from starting them by hand,
-  so test a real reboot well before demo day.
+- Get a few test fittings of the 3D printed parts first, since the joystick hole didn't fit the joystick cap's movement
 - The concept had more parts than I needed. Fewer parts that work well together made a better
   experience than adding every sensor.
 
