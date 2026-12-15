@@ -9,7 +9,9 @@ joystick and steering by tilting the whole controller.
 
 ![A player holding the controller in front of the laptop](documentation/player_with_controller_at_laptop.png)
 
-> **To fill in:** photos of the finished controller and of people playing, and the demo video
+Final Controller:
+<img width="4032" height="3024" alt="IMG_7157" src="https://github.com/user-attachments/assets/289ed5a7-d89a-4597-a21b-5fda5951e68e" />
+
 > link (deliverable 5).
 
 ## How you play
@@ -228,8 +230,7 @@ What I wish I knew at the start:
   experience than adding every sensor.
 
 ## Team
-
-> **To fill in:** who did what (deliverable 7).
+Anirudha Hadagali (ah2495)
 
 ## Known limits
 
